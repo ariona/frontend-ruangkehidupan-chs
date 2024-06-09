@@ -1,6 +1,24 @@
+'use client'
 import Image from "next/image";
+import { useEffect, useRef } from "react";
+import Cookies from 'js-cookie'
+import { useRouter } from "next/navigation";
 
 export default function Home() {
+  const initialized = useRef(false)
+  const router = useRouter()
+
+  useEffect(()=>{
+    if (!initialized.current) {
+      initialized.current = true
+      const key = 'chs'
+      const token = Cookies.get(`${key}.token`)
+
+      // if (!token) return router.replace('/login')
+
+      // if (!token && !session) router.replace('https://www.ruangkehidupan.id/login')
+    }
+  },[])
   return (
     <main className="flex min-h-screen flex-col items-center justify-between p-24">
       <div className="z-10 max-w-5xl w-full items-center justify-between font-mono text-sm lg:flex">

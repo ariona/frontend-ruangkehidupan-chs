@@ -1,0 +1,18 @@
+image: node:lts
+
+pages:
+  stage: build
+  script:
+    - mv $env .env
+    - yarn
+    - yarn build
+    - rm -rf public/*
+    - mv out/* public
+  artifacts:
+    paths:
+      - public
+  cache:
+    paths:
+      - node_modules
+  only:
+    - main
