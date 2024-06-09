@@ -22,6 +22,7 @@ import { useRouter } from 'next/navigation'
 export default function CHS () {
   const today = new Date()
   const router = useRouter()
+  const [initialized, setInitialized] = useState(false)
   const [selected, setSelected] = useState(new Date)
   const [datePicker, setDatePicker] = useState(false)
 
@@ -29,7 +30,7 @@ export default function CHS () {
   useEffect(()=>{
     const token = Cookies.get(`token`)
     if (!token) return router.replace('/login')
-
+    setInitialized(true)
     getActivity()
   },[])
 
@@ -74,7 +75,7 @@ export default function CHS () {
     setTasks(updatedTasks)
 
     try {
-      const requet = await fetch(process.env.NEXT_PUBLIC_ENDPOINT + `/check`, {
+      const request = await fetch(process.env.NEXT_PUBLIC_ENDPOINT + `/check`, {
         method: 'post',
         headers: {
           'Content-Type': 'application/json',

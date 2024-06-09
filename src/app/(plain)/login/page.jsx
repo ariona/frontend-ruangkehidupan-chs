@@ -29,7 +29,8 @@ export default function LoginPage(){
 
       console.log(responseJson)
 
-      Cookies.set('token', `${responseJson.data.token_type} ${responseJson.data.access_token}`,{domain: process.env.NODE_ENV == 'development' ? '' : '.ruangkehidupan.id'})
+      // Cookies.set('token', `${responseJson.data.token_type} ${responseJson.data.access_token}`,{domain: process.env.NODE_ENV == 'development' ? '' : '.ruangkehidupan.id'})
+      Cookies.set('token', `${responseJson.data.token_type} ${responseJson.data.access_token}`)
 
       router.replace('/chs')
     } catch (err) {
