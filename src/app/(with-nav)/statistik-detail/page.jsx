@@ -1,37 +1,79 @@
 'use client'
 
-import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import {ArrowLeft} from 'lucide-react'
 import { useSearchParams } from "next/navigation"
-import { Suspense } from "react"
+import { Suspense, useEffect, useState } from "react"
 import { Calendar } from "@/components/ui/calendar-full"
 import { summary } from 'date-streaks';
 import { ResponsivePie } from '@nivo/pie'
+import { useSession } from "@/context/session-context"
+import useSWR from "swr"
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@/components/ui/drawer"
+import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch'
+import { Label } from '@/components/ui/label'
+import { format, isWithinInterval } from "date-fns"
+import UserSummary from "@/components/user-summary"
+import { RefreshCw } from "lucide-react"
 
 function StatistikTask(){
+  const {token, activePackage} = useSession()
   const search = useSearchParams()
+  const today = new Date()
   const taskId = search.get('id')
+  const buildURL = () =>{
+    const url = `${process.env.NEXT_PUBLIC_ENDPOINT}/chs/statistik/${taskId}`
+    const params = {}
 
-  const task = {
-    "data": { // Ini data activitynya
-      "id": 10,
-      "title": "Sholat Dhuha",
-      "info": "Awali hari dengan sholat dhuha dulu yuk",
-    },
-    "history": [ // Ini log activity dari user
-      { date: new Date('2024-06-01'), forbidden: false, value: true},
-      { date: new Date('2024-06-02'), forbidden: false, value: true},
-      { date: new Date('2024-06-03'), forbidden: false, value: true},
-      { date: new Date('2024-06-04'), forbidden: false, value: false},
-      { date: new Date('2024-06-07'), forbidden: false, value: false},
-      { date: new Date('2024-06-08'), forbidden: true, value: false},
-    ]
+    if (search.get('user_id')) {
+      params.user_id = search.get('user_id')
+    }
+
+    return `${url}?${new URLSearchParams(params)}`
   }
+  const fetcher = (url) => fetch(url, {headers: {Authorization: token}}).then(async data=> await data.json())
+  const { data, error, isLoading } = useSWR(token ? buildURL() : null, fetcher)
+  const [user, setUser] = useState(null)
+  const [task, setTask] = useState({
+    "data": { // Ini data activitynya
+      "id": 0,
+      "title": "",
+      "info": "",
+    },
+    "history": []
+  })
+  const [open, setOpen] = useState(false)
+  const [selectedDate,  setSelectedDate] = useState(null)
+  const [forbidden, setForbidden] = useState(false)
 
-  const completedDays = task.history.filter(i=>i.value).map(i=>i.date);
-  const forbiddenDays = task.history.filter(i=>i.forbidden).map(i=>i.date);
-  const notCompletedDays = task.history.filter(i=>!i.forbidden && i.value == false).map(i=>i.date);
+  useEffect(()=>{
+    if (!data) return
+
+    setTask({
+      ...data.data,
+      history: data.data.history.map(i=>({
+        ...i,
+        date: new Date(i.doing_at)
+      }))
+    })
+
+    setUser(data.data.user)
+  }, [data])
+
+
+  const completedDays = task.history.filter(i=>i.value == true).map(i=>new Date(i.doing_at));
+  const forbiddenDays = task.history.filter(i=>i.forbidden).map(i=>new Date(i.doing_at));
+  const notCompletedDays = task.history.filter(i=>!i.forbidden && i.value == false).map(i=>new Date(i.doing_at));
   const emptyDays = fillEmptyDates(completedDays, forbiddenDays)
 
 
@@ -54,10 +96,10 @@ function StatistikTask(){
   }
 
   function getSummary(){
-    const sum = summary({ dates: task.history.filter(i=>i.value).map(i=>i.date) })
-    // console.log(sum)
+    const dates = completedDays.map(i=>new Date(format(i, 'yyyy-MM-dd')))
+    const sum = summary({ dates })
 
-    return <div className="p-4 text-center bg-white mb-4">
+    return <div className="px-4 py-8 text-center bg-white mb-4">
       <h2 className="font-bold text-center">🏆 Amal Streak</h2>
       <p className="text-sm text-slate-500 mb-4">Jumlah hari pengerjaan tanpa putus</p>
       <div className="flex">
@@ -70,6 +112,8 @@ function StatistikTask(){
           <div className="text-lg font-bold">{sum.longestStreak} Hari</div>
         </div>
       </div>
+
+      {/* <pre className="text-left border rounded-md overflow-auto bg-slate-100" dangerouslySetInnerHTML={{__html: JSON.stringify(dates,null, 2)}}></pre> */}
     </div>
   }
 
@@ -147,16 +191,104 @@ function StatistikTask(){
     </div>
   }
 
+  function openTaskDialog(date) {
+    if (!activePackage) return
+    setForbidden(false)
+    setOpen(true)
+    setSelectedDate(date)
+  }
+
+
+  async function updateTask(value) {
+
+    const idx = task.history.findIndex(i=>{
+      return format(i.date, 'yyyy-MM-dd') == format(selectedDate, 'yyyy-MM-dd')
+    })
+
+    const data = {
+      "date": format(selectedDate, 'yyyy-MM-dd'),
+      "activity": {
+        id: task.data.id,
+        forbidden,
+        note: '',
+        value,
+      }
+    }
+
+    // console.log(data)
+
+    try {
+      const request = await fetch(process.env.NEXT_PUBLIC_ENDPOINT + `/chs/check`, {
+        method: 'post',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': token
+        },
+        body: JSON.stringify(data)
+      })
+      const response = await request.json()
+
+      const updatedData = {
+        date: selectedDate,
+        doing_at: selectedDate.toString(),
+        forbidden: data.activity.forbidden,
+        note: data.activity.note,
+        value: data.activity.value,
+        id: data.activity.id
+      }
+      // Update history
+      if (idx < 0) {
+        setTask({
+          ...task,
+          history: [
+            ...task.history,
+            updatedData
+          ]
+        })
+      } else {
+        setTask({
+          ...task,
+          history: [
+            ...task.history.slice(0, idx),
+            updatedData,
+            ...task.history.slice(idx+1),
+          ]
+        })
+      }
+
+      // console.log(response)
+    } catch (err) {
+      console.log(err)
+    }
+  }
+
+  const Loader = () => <div className="flex-1 flex items-center justify-center">
+    <div className="flex flex-col items-center justify-center">
+      <RefreshCw className="animate-spin text-slate-500" size={36} strokeWidth={1} />
+      <div className="mt-2">Memuat data</div>
+    </div>
+  </div>
+
+  if (isLoading || !data) return <Loader/>
+
+  console.log(Object.fromEntries(search.entries()))
+
   return <>
     <div className="bg-white py-2 flex items-center sticky top-0 border-b gap-4 z-10">
-      <Link href="/statistik">
+      <Link href={`/statistik?${search.get('user_id')? `user_id=${search.get('user_id')}` : ''}`}>
         <Button variant="ghost"><ArrowLeft /></Button>
       </Link>
-      <h2 className="font-bold">Detail Amalan</h2>
+      <h2 className="font-bold text-lg">Detail Amalan</h2>
     </div>
 
+    {
+      user && <UserSummary user={user} />
+    }
+
+    {/* <pre dangerouslySetInnerHTML={{__html: JSON.stringify(data, null, 2)}}></pre> */}
+
     <div className="p-4 text-center bg-white">
-      <h2 className="font-bold">{task.data.title}</h2>
+      <h2 className="font-bold text-xl">{task.data.title}</h2>
       <div className="text-sm text-slate-500">{task.data.info}</div>
     </div>
     <div className="p-4 pt-0 text-center bg-white mb-4">
@@ -172,6 +304,12 @@ function StatistikTask(){
           forbidden: "relative z-[1] before:content-[''] before:absolute before:w-10 before:h-10 before:z-[-1] before:!rounded-full before:bg-pink-100 before:border-2 before:border-pink-400 before:rounded-none hover:bg-transparent !font-bold",
           notCompleted: "relative z-[1] before:content-[''] before:absolute before:w-10 before:h-10 before:z-[-1] before:!rounded-full before:bg-red-200 before:border-2 before:border-red-600 before:rounded-none hover:bg-transparent !font-bold",
           empty: "relative z-[1] before:content-[''] before:absolute before:w-10 before:h-10 before:z-[-1] before:!rounded-full before:bg-yellow-100 before:border-2 before:border-yellow-400 before:rounded-none hover:bg-transparent !font-bold"
+        }}
+        mode="single"
+        onSelect={(date)=>openTaskDialog(date)}
+        disabled={date=>{
+          if (!activePackage) return false
+          return !isWithinInterval(date, activePackage.ranges) || date > today
         }}
       />
 
@@ -200,7 +338,38 @@ function StatistikTask(){
     {
       getChart()
     }
-    {/* <pre dangerouslySetInnerHTML={{__html: JSON.stringify(taskId, null, 2)}}></pre> */}
+
+    <Drawer open={open} onOpenChange={setOpen}>
+      <DrawerContent className="max-w-[640px] mx-auto">
+        <DrawerHeader className="text-left">
+          <DrawerTitle className="mb-2">
+            <div className="text-sm font-normal text-slate-500 mb-2">Apakah kakak sudah mengerjakan</div>
+            {task.data.title}?
+          </DrawerTitle>
+          {/* <DrawerDescription className="mb-8">
+            {task.info}
+          </DrawerDescription> */}
+        </DrawerHeader>
+        {
+          // Automatically add haid check for task with these keyword
+          ['sholat','shalat','salat','solat','quran','mulk','kahfi','one day one','qur\'an'].some(i=>(task.data.title+' '+task.data?.info ?? '').toLowerCase().includes(i)) && (
+            <Label className="flex items-center gap-2 px-4 mb-4">
+              <Switch checked={forbidden} onCheckedChange={val=>setForbidden(val)} />
+
+              Sedang berhalangan (Haid)
+            </Label>
+          )
+        }
+        <DrawerFooter className="pt-2 flex flex-col gap-2">
+          <DrawerClose asChild>
+            <Button disabled={forbidden} onClick={()=>updateTask(true)} className="flex-1 text-teal-700 border-teal-700" variant="outline"><span className="text-xl mr-2">🥰</span> Alhamdulillah Sudah</Button>
+          </DrawerClose>
+          <DrawerClose asChild>
+            <Button onClick={() => updateTask(false)} className="flex-1 text-red-700 border-red-700" variant="outline"><span className="text-xl mr-2">😢</span> Tidak Mengerjakan</Button>
+          </DrawerClose>
+        </DrawerFooter>
+      </DrawerContent>
+    </Drawer>
   </>
 }
 

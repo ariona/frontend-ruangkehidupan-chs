@@ -3,20 +3,26 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Cookies from "js-cookie";
+import { RefreshCw } from "lucide-react";
 import { Eye, EyeOff } from 'lucide-react'
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { useState } from "react";
 
-export default function LoginPage(){
+function LoginComponent(){
   const router = useRouter()
   const [visible, setVisible]=useState(false)
   const [email, setEmail]=useState('')
   const [password, setPassword]=useState('')
   const [error, setError] = useState(false)
+  const search = useSearchParams()
+  const [loading, setLoading] = useState(false)
 
   async function onSubmit(e){
     e.preventDefault()
+    if (loading) return 
 
+    setLoading(true)
     try {
       const response = await fetch(process.env.NEXT_PUBLIC_ENDPOINT + '/login', {
         method: 'post',
@@ -30,12 +36,20 @@ export default function LoginPage(){
       console.log(responseJson)
 
       // Cookies.set('token', `${responseJson.data.token_type} ${responseJson.data.access_token}`,{domain: process.env.NODE_ENV == 'development' ? '' : '.ruangkehidupan.id'})
-      Cookies.set('token', `${responseJson.data.token_type} ${responseJson.data.access_token}`)
+      Cookies.set('token', `${responseJson.data.token_type} ${responseJson.data.access_token}`, {domain: process.env.NEXT_PUBLIC_COOKIES_DOMAIN})
+      localStorage.setItem('user', JSON.stringify(responseJson.data.user))
 
-      router.replace('/chs')
+      const redir = search.get('r')
+      if (redir) {
+        router.replace(redir)
+      } else {
+        router.replace('/check')
+      }
     } catch (err) {
       console.log('error fetch', err)
       setError(err)
+    } finally {
+      setLoading(false)
     }
 
 
@@ -52,13 +66,13 @@ export default function LoginPage(){
 
         <div className="mb-2">
           <Label>Alamat Email</Label>
-          <Input value={email} onChange={e=>setEmail(e.target.value)} className="bg-white" placeholder="Masukkan alamat email" required/>
+          <Input name="email" value={email} onChange={e=>setEmail(e.target.value)} className="bg-white" placeholder="Masukkan alamat email" required/>
         </div>
         <div className="mb-2">
           <Label>Password</Label>
           <div className="relative">
-            <Input value={password} onChange={e=>setPassword(e.target.value)} className="bg-white" placeholder="Masukkan kata sandi" type={visible?'text':'password'} required/>
-            <Button onClick={()=>setVisible(!visible)} variant="ghost" className="absolute right-0 top-0">
+            <Input name="password" value={password} onChange={e=>setPassword(e.target.value)} className="bg-white" placeholder="Masukkan kata sandi" type={visible?'text':'password'} required/>
+            <Button type="button" onClick={()=>setVisible(!visible)} variant="ghost" className="absolute right-0 top-0">
               {
                 visible ? <EyeOff/> : <Eye/>
               }
@@ -67,11 +81,18 @@ export default function LoginPage(){
         </div>
         <div className="flex mt-4">
           <Button type="button" variant="link" className="px-0">Lupa password?</Button>
-          <Button type="submit" className="ml-auto px-8">Masuk</Button>
+          <Button disabled={loading} type="submit" className="ml-auto px-8 flex gap-2">
+            {loading && <RefreshCw className="animate-spin" strokeWidth={1.5} size={16} />}
+            Masuk
+          </Button>
         </div>
       </form>
     </div>
 
     <div className="mt-auto text-sm text-center py-8 text-slate-500">Copyright &copy; 2024 by RuangKehidupan.id</div>
   </div>
+}
+
+export default function LoginPage() {
+  return <Suspense><LoginComponent/></Suspense>
 }

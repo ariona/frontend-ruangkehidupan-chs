@@ -7,11 +7,11 @@ import { usePathname } from "next/navigation";
 export default function BottomNav() {
   const pathname = usePathname()
 
-  return <div className="sticky bottom-0 bg-white py-2 px-4 flex border-t z-10">
+  return <div className="sticky bottom-0 bg-white py-2 px-4 flex border-t z-50">
     <img src="/logo-chs.png" alt="Perjalanan 90 Hari" className='h-[72px] -mt-8' />
-    <Link href="/chs" className={`z-[1] relative flex-1 flex flex-col items-center justify-center ${pathname == '/chs' ? 'text-black': 'text-slate-500'}`}>
+    <Link href="/check" className={`z-[1] relative flex-1 flex flex-col items-center justify-center ${pathname == '/check' ? 'text-black': 'text-slate-500'}`}>
       {
-        pathname == '/chs' && <div className="absolute bg-yellow-500 inset-0 -inset-y-2 -skew-x-[10deg] -z-[1]"></div>
+        pathname == '/check' && <div className="absolute bg-yellow-500 inset-0 -inset-y-2 -skew-x-[10deg] -z-[1]"></div>
       }
       <ListChecks />
       <div className="text-[11px] mt-1 uppercase font-[500] tracking-tight">Ceklis</div>

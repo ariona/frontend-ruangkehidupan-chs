@@ -1,6 +1,6 @@
 'use client'
 import Weekbar from '@/components/weekbar'
-import { format, isToday, subDays, isWithinInterval, addDays } from 'date-fns'
+import { format, isToday, subDays, isWithinInterval, addDays, parse } from 'date-fns'
 import { id } from 'date-fns/locale'
 import { useEffect, useRef, useState } from 'react'
 import { Calendar as CalendarIcon, BarChart2 } from 'lucide-react'
@@ -18,41 +18,40 @@ import Task from '@/components/task'
 import Link from 'next/link'
 import Cookies from 'js-cookie'
 import { useRouter } from 'next/navigation'
+import {useSession} from '@/context/session-context'
+import { RefreshCw } from 'lucide-react'
 
 export default function CHS () {
   const today = new Date()
   const router = useRouter()
-  const [initialized, setInitialized] = useState(false)
   const [selected, setSelected] = useState(new Date)
   const [datePicker, setDatePicker] = useState(false)
 
-  // Redirect to login if not logged in
-  useEffect(()=>{
-    const token = Cookies.get(`token`)
-    if (!token) return router.replace('/login')
-    setInitialized(true)
-    getActivity()
-  },[])
-
-  useEffect(()=>{
-    getActivity()
-  }, [selected])
-
+  const {user, token, invoices, isMember, initialized, activePackage, eventDate} = useSession()
   const [tasks, setTasks] = useState([])
 
-  const [enabledRanges, setEnabledRanges] = useState({
-    start: subDays(new Date('2024-06-04'), 1),
-    end: addDays(new Date('2024-06-10'), 1),
-  })
+  const [expired, setExpired] = useState(false)
+  const isBeforeEvent = today < eventDate.start
+  const isAfterEvent = today > eventDate.end
+
+  // Redirect to login if not logged in
+  useEffect(()=>{
+    if (!user || !activePackage) return
+
+    // console.log(user, token)
+
+    getActivity()
+  },[user, selected, activePackage])
+
 
   async function getActivity() {
     try {
-      if (!isWithinInterval(today, enabledRanges)) return console.log('expired')
+      console.log(activePackage, selected, activePackage.ranges, isWithinInterval(selected, activePackage.ranges))
+      if (!activePackage || !isWithinInterval(selected, activePackage.ranges)) return setExpired(true)
 
-      const request = await fetch(process.env.NEXT_PUBLIC_ENDPOINT + `/activity?date=${format(selected, 'yyyy-MM-dd')}`, {
-        method: 'get',
+      const request = await fetch(process.env.NEXT_PUBLIC_ENDPOINT + `/chs/activity?date=${format(selected, 'yyyy-MM-dd')}`, {
         headers: {
-          'Authorization': Cookies.get(`token`)
+          'Authorization': token
         }
       })
       const response = await request.json()
@@ -75,7 +74,7 @@ export default function CHS () {
     setTasks(updatedTasks)
 
     try {
-      const request = await fetch(process.env.NEXT_PUBLIC_ENDPOINT + `/check`, {
+      const request = await fetch(process.env.NEXT_PUBLIC_ENDPOINT + `/chs/check`, {
         method: 'post',
         headers: {
           'Content-Type': 'application/json',
@@ -83,7 +82,7 @@ export default function CHS () {
         },
         body: JSON.stringify({
           date: format(today, 'yyyy-MM-dd'),
-          activity: updatedTasks
+          activity: data//updatedTasks
         })
       })
       const response = await request.json()
@@ -95,6 +94,15 @@ export default function CHS () {
 
 
   }
+
+  const Loader = () => <div className="flex-1 flex items-center justify-center">
+    <div className="flex flex-col items-center justify-center">
+      <RefreshCw className="animate-spin text-slate-500" size={36} strokeWidth={1} />
+      <div className="mt-2">Memuat data</div>
+    </div>
+  </div>
+
+  if (!initialized) return <Loader/>
 
   return <>
     {/* <header className="p-4 pb-0 bg-white">
@@ -130,7 +138,8 @@ export default function CHS () {
               locale={id}
               captionLayout="dropdown"
               disabled={date=>{
-                return !isWithinInterval(date, enabledRanges) || date>today
+                if (!activePackage) return false
+                return !isWithinInterval(date, activePackage.ranges) || date > today
               }}
             />
             <DrawerFooter className="pt-2 flex flex-row gap-2">
@@ -148,7 +157,7 @@ export default function CHS () {
         selected={selected}
         onSelected={(val)=>setSelected(val)}
 
-        enabledRanges={enabledRanges}
+        enabledRanges={activePackage?.ranges}
       />
     </div>
 
@@ -161,5 +170,31 @@ export default function CHS () {
         tasks.map(i=><Task key={i.id} task={i} onUpdate={onUpdate}/>)
       }
     </div>
+
+    {
+      (expired) && <div className='fixed inset-0 z-20 bg-white bg-opacity-75 grid place-items-center backdrop-blur-lg'>
+        <div className="bg-white w-[360px] shadow-lg rounded-xl p-8 text-center">
+          <h2 className="text-xl font-[500] tracking-tight mb-2">
+            {
+              isBeforeEvent
+                ? "Event belum dimulai"
+                : isAfterEvent
+                  ? "Event telah berakhir"
+                  : "Paket anda telah selesai"
+            }
+          </h2>
+          {
+            isBeforeEvent
+              ? <p>Event <em>Insya Allah</em> akan dimulai pada tanggal {format(eventDate.start, 'EEEE, dd MMMM yyyy', {locale: id}).replace('Minggu', 'Ahad')}</p>
+              : isAfterEvent
+                ? <p>Alhamdulillah Event Perjalanan 90 Hari Jadi Lebih Baik telah usai. Nantikan event lainnya di RuangKehidupan.id</p>
+                : <>
+                    <p>Paket Ceklis Anda telah berakhir, silahkan upgrade jika ingin melanjutkan.</p>
+                    <Button className="mt-4" asChild><Link href="/profile">Upgrade Paket</Link></Button>
+                  </>
+          }
+        </div>
+      </div>
+    }
   </>
 }
