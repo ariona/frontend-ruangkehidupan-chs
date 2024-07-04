@@ -44,6 +44,9 @@ dependencies:
   '@react-pdf/renderer':
     specifier: ^3.4.4
     version: 3.4.4(react@18.3.1)
+  ag-charts-community:
+    specifier: ^10.0.0
+    version: 10.0.0
   ag-charts-react:
     specifier: ^10.0.0
     version: 10.0.0(ag-charts-community@10.0.0)(react@18.3.1)
