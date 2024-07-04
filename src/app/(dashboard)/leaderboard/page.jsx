@@ -1,5 +1,5 @@
 'use client'
-import {useState} from 'react'
+import {Suspense, useState} from 'react'
 import { Input } from "@/components/ui/input"
 import { useSession, user } from "@/context/session-context"
 import { ChevronRight } from "lucide-react"
@@ -17,7 +17,7 @@ import { useSearchParams } from 'next/navigation'
 import { format, lastDayOfMonth } from 'date-fns'
 import { CalendarIcon } from 'lucide-react'
 
-export default function Leaderboard (props) {
+function Leaderboard (props) {
   const {token} = useSession()
   const [query, setQuery] = useState('')
   const search = useSearchParams()
@@ -142,4 +142,10 @@ export default function Leaderboard (props) {
     }
     {/* <pre dangerouslySetInnerHTML={{__html: JSON.stringify(data, null, 2)}}></pre> */}
   </>
+}
+
+export default function LeaderboardPage() {
+  return <Suspense>
+    <Leaderboard />
+  </Suspense>
 }
