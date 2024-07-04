@@ -35,8 +35,12 @@ function LoginComponent(){
 
       console.log(responseJson)
 
-      // Cookies.set('token', `${responseJson.data.token_type} ${responseJson.data.access_token}`,{domain: process.env.NODE_ENV == 'development' ? '' : '.ruangkehidupan.id'})
-      Cookies.set('token', `${responseJson.data.token_type} ${responseJson.data.access_token}`, {domain: process.env.NEXT_PUBLIC_COOKIES_DOMAIN})
+      const options = {}
+      if (process.env.NODE_ENV != 'development') {
+        options.domain = process.env.NEXT_PUBLIC_COOKIES_DOMAIN
+      }
+
+      Cookies.set('token', `${responseJson.data.token_type} ${responseJson.data.access_token}`, options)
       localStorage.setItem('user', JSON.stringify(responseJson.data.user))
 
       const redir = search.get('r')

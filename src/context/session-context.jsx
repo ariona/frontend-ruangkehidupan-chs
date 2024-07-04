@@ -72,7 +72,7 @@ const packages = [
 ]
 
 const eventDate = {
-  start: parse('2024-06-01', 'yyyy-MM-dd', new Date()),
+  start: parse('2024-07-07', 'yyyy-MM-dd', new Date()),
   end: parse('2024-10-07 23:59','yyyy-MM-dd HH:mm', new Date()),
 }
 
@@ -84,6 +84,7 @@ export function SessionProvider({ children }) {
   const [invoices, setInvoices] = useState([])
   const [initialized, setInitialized] = useState(false)
   const [activePackage, setActivePackage] = useState(null)
+  const [activeInvoice, setActiveInvoice] = useState(null)
   const [enabledRanges, setEnabledRanges] = useState(null)
 
   useEffect(()=>{
@@ -158,6 +159,8 @@ export function SessionProvider({ children }) {
 
     // console.log('getActivePackage', memberLvl)
 
+    setActiveInvoice(invoices.find(i=>i.amount == memberLvl[0]))
+
     switch(memberLvl[0]){
       case 10000:
         setActivePackage(packages.find(i=>i.id == 'trial'))
@@ -190,7 +193,7 @@ export function SessionProvider({ children }) {
 
 
   return (
-    <SessionContext.Provider value={{user, token, isMember, invoices, initialized, activePackage, packages, setUser, setToken, logout, eventDate}}>
+    <SessionContext.Provider value={{user, token, isMember, invoices, initialized, activePackage, activeInvoice, packages, setUser, setToken, logout, eventDate}}>
       {children}
     </SessionContext.Provider>
   );

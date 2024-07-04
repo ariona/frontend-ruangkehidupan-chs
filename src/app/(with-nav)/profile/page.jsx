@@ -8,11 +8,22 @@ import sortBy from 'lodash.sortby'
 import { ArrowRight } from "lucide-react";
 import { LogOut } from "lucide-react";
 import { RefreshCw } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Mail } from "lucide-react";
+import { el } from "date-fns/locale";
+import { Trash } from "lucide-react";
+import { Trash2 } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogFooter, AlertDialogHeader } from "@/components/ui/alert-dialog";
+import { AlertDialogTrigger } from "@radix-ui/react-alert-dialog";
+import { AlertDialogTitle } from "@radix-ui/react-alert-dialog";
+import { AlertDialogDescription } from "@radix-ui/react-alert-dialog";
+import { AlertDialogCancel } from "@radix-ui/react-alert-dialog";
 
 export default function ProfilePage () {
 
-  const {user,invoices, isMember,initialized, logout, activePackage, packages} = useSession()
+  const {user, invoices, isMember,initialized, logout, activePackage, activeInvoice, packages, token} = useSession()
   const [packageIndex, setPackageIndex] = useState(-1)
+  const [email, setEmail] =useState('')
 
   useEffect(()=>{
     if (!initialized || !activePackage) return
@@ -20,6 +31,46 @@ export default function ProfilePage () {
     setPackageIndex(packages.findIndex(i=>i.id == activePackage.id))
 
   },[initialized, activePackage])
+
+  async function onInvite() {
+    try {
+      const request = await fetch(`${process.env.NEXT_PUBLIC_ENDPOINT}/check-user/${email}`,{
+        method: 'GET',
+        headers: {Authorization: token}
+      })
+      const response = await request.json()
+
+      if (request.ok) {
+        const inviteRequest = await fetch(`${process.env.NEXT_PUBLIC_ENDPOINT}/add-access/${activeInvoice.id}/${response.data.id}`,{
+          method: 'GET',
+          headers:{Authorization: token}
+        })
+        const inviteResponse = inviteRequest.json()
+
+        console.log(inviteResponse)
+      } else {
+        throw Error(response.message)
+      }
+
+
+    } catch (err) {
+      console.log('error invite', err)
+    }
+  }
+
+  async function onRemoveAccess(id) {
+    try {
+      const removeRequest = await fetch(`${process.env.NEXT_PUBLIC_ENDPOINT}/remove-access/${activeInvoice.id}/${id}`,{
+        method: 'GET',
+        headers:{Authorization: token}
+      })
+      const removeResponse = removeRequest.json()
+
+      console.log(removeResponse)
+    } catch (err) {
+      console.log('error remove', err)
+    }
+  }
 
   const Loader = () => <div className="flex-1 flex items-center justify-center">
     <div className="flex flex-col items-center justify-center">
@@ -90,6 +141,52 @@ export default function ProfilePage () {
           )
         }
       </div>
+
+    }
+    {
+      (activePackage != null && activePackage.price >= 750000 && activeInvoice.user.id == user.id) && (
+        <div className="p-4">
+          <h2 className="font-bold mb-4 -text-lg border-l-4 border-yellow-500 pl-4 py-2 mt-4 uppercase">Invite User</h2>
+          <div className="text-slate-500">
+            <p>Invite pengguna Ruangkehidupan dalam program ini (Pastikan email terdaftar di ruangkehidupan.id</p>
+          </div>
+          <div className="flex gap-2 mt-4">
+            <Input value={email} onChange={e=>setEmail(e.target.value)} type="text" placeholder="Masukkan alamat Email" className="bg-white" />
+            <Button disabled={!email} onClick={onInvite} className="flex gap-2"><Mail size={16} /> Invite</Button>
+          </div>
+
+          {(activeInvoice.access.length > 0) && <h2 className="font-bold mt-8 mb-4">Member yang telah diinvite</h2>}
+          <div className="bg-white rounded-md overflow-hidden shadow-sm border">
+            {
+              activeInvoice.access.map(i=>(
+                <div key={i.id} className="py-2 px-4 flex space-between items-center hover:bg-slate-50">
+                  <div className="flex-1">
+                    <h3 className="font-bold">{i.name}</h3>
+                    <span className="text-sm text-slate-500">{i.email} – {i.phone}</span>
+                  </div>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="ghost"><Trash2 size={16} /></Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle className="font-bold">Hapus Akses</AlertDialogTitle>
+                        <AlertDialogDescription>Hapus pengguna ini dari akses ceklis?</AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel asChild>
+                          <Button variant="ghost">Batal</Button>
+                        </AlertDialogCancel>
+                        <AlertDialogAction onClick={()=>onRemoveAccess(i.id)}>Hapus</AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              ))
+            }
+          </div>
+        </div>
+      )
     }
 
     <div className="mt-8 p-4">

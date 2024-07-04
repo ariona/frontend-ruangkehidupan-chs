@@ -21,6 +21,12 @@ import { useRouter } from 'next/navigation'
 import {useSession} from '@/context/session-context'
 import { RefreshCw } from 'lucide-react'
 
+import { Metadata } from 'next'
+
+const metadata = {
+  title: 'Daftar Ceklis – Ruangkehidupan.id',
+}
+
 export default function CHS () {
   const today = new Date()
   const router = useRouter()
@@ -33,20 +39,19 @@ export default function CHS () {
   const [expired, setExpired] = useState(false)
   const isBeforeEvent = today < eventDate.start
   const isAfterEvent = today > eventDate.end
+  const [isWithinActivePackage,setIsWithinActivePackage] = useState(false)
 
   // Redirect to login if not logged in
   useEffect(()=>{
-    if (!user || !activePackage) return
-
-    // console.log(user, token)
-
+    if (!user || !activePackage || !token) return
+    
+    setIsWithinActivePackage(isWithinInterval(today, activePackage.ranges))
     getActivity()
-  },[user, selected, activePackage])
+  },[user, selected, activePackage, token])
 
 
   async function getActivity() {
     try {
-      console.log(activePackage, selected, activePackage.ranges, isWithinInterval(selected, activePackage.ranges))
       if (!activePackage || !isWithinInterval(selected, activePackage.ranges)) return setExpired(true)
 
       const request = await fetch(process.env.NEXT_PUBLIC_ENDPOINT + `/chs/activity?date=${format(selected, 'yyyy-MM-dd')}`, {
@@ -175,12 +180,17 @@ export default function CHS () {
       (expired) && <div className='fixed inset-0 z-20 bg-white bg-opacity-75 grid place-items-center backdrop-blur-lg'>
         <div className="bg-white w-[360px] shadow-lg rounded-xl p-8 text-center">
           <h2 className="text-xl font-[500] tracking-tight mb-2">
+            {/* { isBeforeEvent && "Event belum dimulai" }
+            { isAfterEvent && "Event telah berakhir" }
+            { !isWithinActivePackage && "Paket anda telah selesai"} */}
             {
               isBeforeEvent
                 ? "Event belum dimulai"
                 : isAfterEvent
                   ? "Event telah berakhir"
-                  : "Paket anda telah selesai"
+                  : !isWithinActivePackage
+                    ? "Paket anda telah selesai"
+                    : "Terjadi kesalahan"
             }
           </h2>
           {
@@ -188,11 +198,17 @@ export default function CHS () {
               ? <p>Event <em>Insya Allah</em> akan dimulai pada tanggal {format(eventDate.start, 'EEEE, dd MMMM yyyy', {locale: id}).replace('Minggu', 'Ahad')}</p>
               : isAfterEvent
                 ? <p>Alhamdulillah Event Perjalanan 90 Hari Jadi Lebih Baik telah usai. Nantikan event lainnya di RuangKehidupan.id</p>
-                : <>
-                    <p>Paket Ceklis Anda telah berakhir, silahkan upgrade jika ingin melanjutkan.</p>
-                    <Button className="mt-4" asChild><Link href="/profile">Upgrade Paket</Link></Button>
-                  </>
+                : !isWithinActivePackage
+                  ? <p>Masa aktif Paket Ceklis Anda tidak berlaku untuk saat ini, Paket adna berlaku mulai {format(activePackage.ranges.start, 'EEEE, d MMMM yyyy',{locale: id})} – {format(activePackage.ranges.end, 'EEEE, d MMMM yyyy',{locale: id})}</p>
+                  : <p>Terjadi kesalahan pada sistem, silahkan hubungi Admin</p>
           }
+          {/* {isBeforeEvent && <p>Event <em>Insya Allah</em> akan dimulai pada tanggal {format(eventDate.start, 'EEEE, dd MMMM yyyy', {locale: id}).replace('Minggu', 'Ahad')}</p> }
+          {isAfterEvent && <p>Alhamdulillah Event Perjalanan 90 Hari Jadi Lebih Baik telah usai. Nantikan event lainnya di RuangKehidupan.id</p>}
+          {
+            !isWithinActivePackage && <>
+              <p>Masa aktif Paket Ceklis Anda tidak berlaku untuk saat ini, Paket adna berlaku mulai {format(activePackage.ranges.start, 'EEEE, d MMMM yyyy',{locale: id})} – {format(activePackage.ranges.end, 'EEEE, d MMMM yyyy',{locale: id})}</p>
+            </>
+          } */}
         </div>
       </div>
     }

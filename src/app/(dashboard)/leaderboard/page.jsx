@@ -12,16 +12,43 @@ import { Mail } from 'lucide-react'
 import { Phone } from 'lucide-react'
 import { Ban } from 'lucide-react'
 import { SearchX } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { useSearchParams } from 'next/navigation'
+import { format, lastDayOfMonth } from 'date-fns'
+import { CalendarIcon } from 'lucide-react'
 
 export default function Leaderboard (props) {
   const {token} = useSession()
   const [query, setQuery] = useState('')
+  const search = useSearchParams()
+  const initialRange= {
+    from: search.get('date_start') ?? (new Date()).setDate(1),
+    to: search.get('date_end') ?? lastDayOfMonth(new Date)
+  };
+
+  const [picker, setPicker]  = useState(false)
+
+  const [date, setDate] = useState(initialRange)
+  const [filterDate, setFilterDate] = useState(initialRange)
   const fetcher = (url) => fetch(url,{headers:{Authorization: token}}).then(data=>data.json()).then(r=>r.data)
 
   const getKey = (pageIndex, previousPageData) => {
     if (previousPageData && !previousPageData.pagination.links.next) return null // reached the end
 
-    return `${process.env.NEXT_PUBLIC_ENDPOINT}/chs/leaderboard?page=${pageIndex}${query ? `&s=${query}` : ''}`
+    const url = `${process.env.NEXT_PUBLIC_ENDPOINT}/chs/leaderboard`
+    const params = {
+    }
+    if (filterDate) {
+      params.date_start = format(filterDate.from,'yyyy-MM-dd'),
+      params.date_end = format(filterDate.to,'yyyy-MM-dd')
+    } else {
+      params.date_start = format(initialRange.from,'yyyy-MM-dd'),
+      params.date_end = format(initialRange.to,'yyyy-MM-dd')
+    }
+
+    // console.log(`${url}?${new URLSearchParams(params)}`)
+
+    return `${url}?page=${pageIndex}${query ? `&s=${query}` : ''}&${new URLSearchParams(params)}`
   }
   const { data, size, setSize } = useSWRInfinite(token ? getKey : null, fetcher)
   const isEmpty = data && data[0].data.length == 0
@@ -37,18 +64,36 @@ export default function Leaderboard (props) {
           <div className="text-slate-500 text-sm">Papan peringkat peserta Perjalanan 90 Hari</div>
         </div>
       </div>
-      <div className="relative w-full">
-        <Input onChange={(e)=>setQuery(e.target.value)} value={query} placeholder="Cari nama/email/telepon" type="search" className="pr-10"/>
-        <Search className="absolute right-2 top-2" strokeWidth={1} size={18} />
+      <div className="flex w-full  gap-4">
+        <div className="relative flex-1">
+          <Input onChange={(e)=>setQuery(e.target.value)} value={query} placeholder="Cari nama/email/telepon" type="search" className="pr-4 w-full"/>
+          <Search className="absolute right-2 top-2" strokeWidth={1} size={18} />
+        </div>
+        <div className="relative">
+          <Button
+              variant={"outline"}
+              onClick={()=>setPicker(!picker)}
+              className="flex gap-2"
+            >
+              {
+                date
+                  ? date.from && date.to
+                    ? ( `${format(date.from, "dd MMM yy")} s.d ${format(date.to, "dd MMM yy")}`)
+                    : (`${format(date.from, "dd MMM yy")}`)
+                  : <span>Pick a date</span>
+              }
+              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
 
+            </Button>
+        </div>
       </div>
     </div>
     {
       data && data.map((page, pageIndex)=>page.data.map((item, index)=>(
-        <Link href={`/statistik?user_id=${item.user.id}`}>
+        <Link href={`/statistik?user_id=${item.user.id}`} key={item.user.id}>
           <div className="flex justify-between pr-4 py-3 items-center border-b gap-4 bg-white cursor-pointer group">
             <div className="transition self-stretch w-1.5 -my-3 bg-transparent group-hover:bg-yellow-500"></div>
-            <div className="w-8 text-right italic">
+            <div className="w-6 text-right italic">
               #{index+1}
             </div>
             <img className="w-12 h-12 aspect-square rounded-full" src={item.user.avatar ?? `https://www.gravatar.com/avatar/${sha256(item.user.email)}?d=retro&r=6}`} alt="" />
@@ -56,20 +101,28 @@ export default function Leaderboard (props) {
               <h2 className="font-[500] mb-2" dangerouslySetInnerHTML={{__html: highlightText(item.user.name, query)}}></h2>
               <div className="text-slate-600 text-sm flex flex-wrap gap-2 items-center">
                 {
-                  item.user.email && <a href={`mailto:${item.user.email}`} className="flex gap-2 leading-none">
+                  item.user.email && <span className="flex gap-2 leading-none">
                     <Mail size={16} className="text-slate-400" />
                     <span dangerouslySetInnerHTML={{__html: highlightText(item.user.email, query)}}></span>
-                  </a>
+                  </span>
                 }
                 {
-                  item.user.phone && <a href={`https://wa.me/${item.user.phone}`} target="_blank" className="flex gap-2 leading-none">
+                  item.user.phone && <span target="_blank" className="flex gap-2 leading-none">
                     <Phone size={16} className="text-slate-400" />
                     <span dangerouslySetInnerHTML={{__html: highlightText(item.user.phone, query)}}></span>
-                  </a>
+                  </span>
                 }
               </div>
             </div>
-            <div className="font-bold">{item.score >= 100 ? item.score : item.score.toFixed(2)}</div>
+            {
+              (item && item.score) && (
+                <div className="relative w-[48px] aspect-square">
+                  <div className={`text-sm font-bold absolute inset-0 grid place-items-center border-2 rounded-full ${item.score < 33 ? 'border-red-500' : item.score < 66 ? 'border-yellow-500' : 'border-green-500'}`}>
+                    {item.score.toString().endsWith('.00') ? parseFloat(item.score).toFixed(0) : item.score}
+                  </div>
+                </div>
+              )
+            }
             <ChevronRight />
           </div>
         </Link>

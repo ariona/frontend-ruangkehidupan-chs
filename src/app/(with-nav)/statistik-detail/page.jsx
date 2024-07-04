@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import {ArrowLeft} from 'lucide-react'
-import { useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { Suspense, useEffect, useState } from "react"
 import { Calendar } from "@/components/ui/calendar-full"
 import { summary } from 'date-streaks';
@@ -25,19 +25,42 @@ import { Label } from '@/components/ui/label'
 import { format, isWithinInterval } from "date-fns"
 import UserSummary from "@/components/user-summary"
 import { RefreshCw } from "lucide-react"
+import { CalendarIcon } from "lucide-react"
 
 function StatistikTask(){
   const {token, activePackage} = useSession()
+  const router = useRouter()
   const search = useSearchParams()
+  const initialRange= {
+    from: search.get('date_start') ?? (new Date()).setDate(1),
+    to: search.get('date_end') ?? lastDayOfMonth(new Date)
+  };
+
+  const [picker, setPicker]  = useState(false)
+
+  const [date, setDate] = useState(initialRange)
+  const [filterDate, setFilterDate] = useState(initialRange)
+
   const today = new Date()
   const taskId = search.get('id')
+
   const buildURL = () =>{
     const url = `${process.env.NEXT_PUBLIC_ENDPOINT}/chs/statistik/${taskId}`
-    const params = {}
+    const params = {
+    }
 
     if (search.get('user_id')) {
       params.user_id = search.get('user_id')
     }
+    if (filterDate) {
+      params.date_start = format(filterDate.from,'yyyy-MM-dd'),
+      params.date_end = format(filterDate.to,'yyyy-MM-dd')
+    } else {
+      params.date_start = format(initialRange.from,'yyyy-MM-dd'),
+      params.date_end = format(initialRange.to,'yyyy-MM-dd')
+    }
+
+    console.log(`${url}?${new URLSearchParams(params)}`)
 
     return `${url}?${new URLSearchParams(params)}`
   }
@@ -118,32 +141,33 @@ function StatistikTask(){
   }
 
   function getChart() {
-    const data = [
-      {
-        id: 'Mengerjakan',
-        label: 'Mengerjakan',
-        value: completedDays.length,
-        color: '#4ade80'
-      },
-      {
-        id: 'Berhalangan',
-        label: 'Berhalangan',
-        value: forbiddenDays.length,
-        color: '#f472b6'
-      },
-      {
-        id: 'Tidak mengerjakan',
-        label: 'Tidak mengerjakan',
-        value: notCompletedDays.length,
-        color: '#dc2626'
-      },
-      {
-        id: 'Terlewat',
-        label: 'Terlewat',
-        value: emptyDays.length,
-        color: '#facc15'
-      }
-    ]
+    const data = []
+
+    if (completedDays.length) {data.push({
+      id: 'Mengerjakan',
+      label: 'Mengerjakan',
+      value: completedDays.length,
+      color: '#4ade80'
+    })}
+    if (forbiddenDays.length) {data.push({
+      id: 'Berhalangan',
+      label: 'Berhalangan',
+      value: forbiddenDays.length,
+      color: '#f472b6'
+    })}
+    if (notCompletedDays.length) {data.push({
+      id: 'Tidak mengerjakan',
+      label: 'Tidak mengerjakan',
+      value: notCompletedDays.length,
+      color: '#dc2626'
+    })}
+    if (emptyDays.length) {data.push({
+      id: 'Terlewat',
+      label: 'Terlewat',
+      value: emptyDays.length,
+      color: '#facc15'
+    })}
+    
     return <div className="p-4 text-center bg-white mb-4">
       <h2 className="font-bold text-center">📊 Ringkasan</h2>
       <p className="text-sm text-slate-500 mb-4">Ringkasan CHS Anda Bulan ini</p>
@@ -177,15 +201,7 @@ function StatistikTask(){
           arcLinkLabelsStraightLength={5}
           arcLinkLabelsColor={{ from: 'color' }}
           arcLabelsSkipAngle={10}
-          arcLabelsTextColor={{
-              from: 'color',
-              modifiers: [
-                  [
-                      'darker',
-                      2
-                  ]
-              ]
-          }}
+          arcLabelsTextColor={'black'}
         />
       </div>
     </div>
@@ -262,6 +278,33 @@ function StatistikTask(){
     }
   }
 
+  function onChangeDate(e) {
+    setPicker(false)
+
+    setFilterDate({
+      from: date.from,
+      to: date?.to ?? date.from
+    })
+
+  }
+
+  useEffect(()=>{
+    const query = Object.fromEntries(new URLSearchParams(search.toString()))
+
+    if (filterDate) {
+      query.date_start = format(filterDate.from,'yyyy-MM-dd'),
+      query.date_end = format(filterDate.to,'yyyy-MM-dd')
+    } else {
+      query.date_start = format(initialRange.from,'yyyy-MM-dd'),
+      query.date_end = format(initialRange.to,'yyyy-MM-dd')
+    }
+    console.log('Testing',  query)
+    router.push('/statistik-detail?' + new URLSearchParams(query))
+    // setFilterDate(date)
+
+  }, [filterDate])
+
+
   const Loader = () => <div className="flex-1 flex items-center justify-center">
     <div className="flex flex-col items-center justify-center">
       <RefreshCw className="animate-spin text-slate-500" size={36} strokeWidth={1} />
@@ -271,73 +314,97 @@ function StatistikTask(){
 
   if (isLoading || !data) return <Loader/>
 
-  console.log(Object.fromEntries(search.entries()))
-
   return <>
-    <div className="bg-white py-2 flex items-center sticky top-0 border-b gap-4 z-10">
+    <div className="bg-white py-3 pr-4 flex items-center sticky top-0 border-b gap-4 z-10">
       <Link href={`/statistik?${search.get('user_id')? `user_id=${search.get('user_id')}` : ''}`}>
         <Button variant="ghost"><ArrowLeft /></Button>
       </Link>
-      <h2 className="font-bold text-lg">Detail Amalan</h2>
-    </div>
+      <h2 className="font-bold text-lg flex-1">Detail</h2>
+      <div className="relative">
+        <Button
+            variant={"outline"}
+            onClick={()=>setPicker(!picker)}
+            className="flex gap-2"
+          >
+            {
+              date
+                ? date.from && date.to
+                  ? ( `${format(date.from, "dd MMM yy")} s.d ${format(date.to, "dd MMM yy")}`)
+                  : (`${format(date.from, "dd MMM yy")}`)
+                : <span>Pick a date</span>
+            }
+            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
 
-    {
-      user && <UserSummary user={user} />
-    }
-
-    {/* <pre dangerouslySetInnerHTML={{__html: JSON.stringify(data, null, 2)}}></pre> */}
-
-    <div className="p-4 text-center bg-white">
-      <h2 className="font-bold text-xl">{task.data.title}</h2>
-      <div className="text-sm text-slate-500">{task.data.info}</div>
-    </div>
-    <div className="p-4 pt-0 text-center bg-white mb-4">
-      <Calendar
-        modifiers={{
-          completed: completedDays,
-          forbidden: forbiddenDays,
-          notCompleted: notCompletedDays,
-          empty: emptyDays,
-        }}
-        modifiersClassNames={{
-          completed: "relative z-[1] before:content-[''] before:absolute before:w-10 before:h-10 before:z-[-1] before:!rounded-full before:bg-green-100 before:border-2 before:border-green-400 before:rounded-none hover:bg-transparent !font-bold",
-          forbidden: "relative z-[1] before:content-[''] before:absolute before:w-10 before:h-10 before:z-[-1] before:!rounded-full before:bg-pink-100 before:border-2 before:border-pink-400 before:rounded-none hover:bg-transparent !font-bold",
-          notCompleted: "relative z-[1] before:content-[''] before:absolute before:w-10 before:h-10 before:z-[-1] before:!rounded-full before:bg-red-200 before:border-2 before:border-red-600 before:rounded-none hover:bg-transparent !font-bold",
-          empty: "relative z-[1] before:content-[''] before:absolute before:w-10 before:h-10 before:z-[-1] before:!rounded-full before:bg-yellow-100 before:border-2 before:border-yellow-400 before:rounded-none hover:bg-transparent !font-bold"
-        }}
-        mode="single"
-        onSelect={(date)=>openTaskDialog(date)}
-        disabled={date=>{
-          if (!activePackage) return false
-          return !isWithinInterval(date, activePackage.ranges) || date > today
-        }}
-      />
-
-      <div className="flex flex-wrap gap-4 px-4 justify-center">
-        <div className="flex gap-2 items-center text-sm">
-          <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-          <span>Mengerjakan</span>
-        </div>
-        <div className="flex gap-2 items-center text-sm">
-          <div className="w-2 h-2 bg-red-600 rounded-full"></div>
-          <span>Tidak Mengerjakan</span>
-        </div>
-        <div className="flex gap-2 items-center text-sm">
-          <div className="w-2 h-2 bg-pink-400 rounded-full"></div>
-          <span>Berhalangan</span>
-        </div>
-        <div className="flex gap-2 items-center text-sm">
-          <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>
-          <span>Terlewat</span>
-        </div>
+          </Button>
       </div>
     </div>
+
     {
-      getSummary()
+      isLoading || !data
+        ? <Loader />
+        : <>
+            {
+              user && <UserSummary user={user} />
+            }
+
+            {/* <pre dangerouslySetInnerHTML={{__html: JSON.stringify(data, null, 2)}}></pre> */}
+
+            <div className="p-4 text-center bg-white">
+              <h2 className="font-bold text-xl">{task.data.title}</h2>
+              <div className="text-sm text-slate-500">{task.data.info}</div>
+            </div>
+            <div className="p-4 pt-0 text-center bg-white mb-4">
+              <Calendar
+                modifiers={{
+                  completed: completedDays,
+                  forbidden: forbiddenDays,
+                  notCompleted: notCompletedDays,
+                  empty: emptyDays,
+                }}
+                modifiersClassNames={{
+                  completed: "relative z-[1] before:content-[''] before:absolute before:w-10 before:h-10 before:z-[-1] before:!rounded-full before:bg-green-100 before:border-2 before:border-green-400 before:rounded-none hover:bg-transparent !font-bold",
+                  forbidden: "relative z-[1] before:content-[''] before:absolute before:w-10 before:h-10 before:z-[-1] before:!rounded-full before:bg-pink-100 before:border-2 before:border-pink-400 before:rounded-none hover:bg-transparent !font-bold",
+                  notCompleted: "relative z-[1] before:content-[''] before:absolute before:w-10 before:h-10 before:z-[-1] before:!rounded-full before:bg-red-200 before:border-2 before:border-red-600 before:rounded-none hover:bg-transparent !font-bold",
+                  empty: "relative z-[1] before:content-[''] before:absolute before:w-10 before:h-10 before:z-[-1] before:!rounded-full before:bg-yellow-100 before:border-2 before:border-yellow-400 before:rounded-none hover:bg-transparent !font-bold"
+                }}
+                mode="single"
+                onSelect={(date)=>openTaskDialog(date)}
+                defaultMonth={initialRange.from}
+                disableNavigation
+                disabled={date=>{
+                  if (!activePackage) return false
+                  return !isWithinInterval(date, activePackage.ranges) || date > today
+                }}
+              />
+
+              <div className="flex flex-wrap gap-4 px-4 justify-center">
+                <div className="flex gap-2 items-center text-sm">
+                  <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+                  <span>Mengerjakan</span>
+                </div>
+                <div className="flex gap-2 items-center text-sm">
+                  <div className="w-2 h-2 bg-red-600 rounded-full"></div>
+                  <span>Tidak Mengerjakan</span>
+                </div>
+                <div className="flex gap-2 items-center text-sm">
+                  <div className="w-2 h-2 bg-pink-400 rounded-full"></div>
+                  <span>Berhalangan</span>
+                </div>
+                <div className="flex gap-2 items-center text-sm">
+                  <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>
+                  <span>Terlewat</span>
+                </div>
+              </div>
+            </div>
+            {
+              getSummary()
+            }
+            {
+              getChart()
+            }
+          </>
     }
-    {
-      getChart()
-    }
+
 
     <Drawer open={open} onOpenChange={setOpen}>
       <DrawerContent className="max-w-[640px] mx-auto">
@@ -366,6 +433,39 @@ function StatistikTask(){
           </DrawerClose>
           <DrawerClose asChild>
             <Button onClick={() => updateTask(false)} className="flex-1 text-red-700 border-red-700" variant="outline"><span className="text-xl mr-2">😢</span> Tidak Mengerjakan</Button>
+          </DrawerClose>
+        </DrawerFooter>
+      </DrawerContent>
+    </Drawer>
+
+    <Drawer open={picker} onOpenChange={setPicker}>
+      <DrawerContent className="max-w-[640px] mx-auto">
+        <DrawerHeader className="text-left">
+          <DrawerTitle className="mb-2">
+            <div className="flex justify-between">
+              <div className="text-lg font-bold mb-2">Filter Tanggal</div>
+            </div>
+          </DrawerTitle>
+          {/* <DrawerDescription className="mb-8">
+            {task.info}
+          </DrawerDescription> */}
+        </DrawerHeader>
+        <Calendar
+          selected={date}
+          onSelect={setDate}
+          mode="range"
+          defaultMonth={initialRange.from}
+          disabled={(date) => {
+            if (!activePackage) return false
+            return !isWithinInterval(date, activePackage.ranges) || date > today
+
+          }}
+          initialFocus
+          className="w-full"
+        />
+        <DrawerFooter className="pt-2 flex flex-col gap-2">
+          <DrawerClose asChild>
+            <Button onClick={onChangeDate} className="w-full">Filter Tanggal</Button>
           </DrawerClose>
         </DrawerFooter>
       </DrawerContent>

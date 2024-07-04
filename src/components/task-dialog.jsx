@@ -54,7 +54,7 @@ export default function TaskDialog({children, task, onUpdate}) {
         <Button disabled={value.forbidden} onClick={()=>updateTask(true)} className="flex-1 text-teal-700 border-teal-700" variant="outline"><span className="text-xl mr-2">🥰</span> Alhamdulillah Sudah</Button>
       </DrawerClose>
       <DrawerClose asChild>
-        <Button onClick={() => updateTask(false)} className="flex-1 text-red-700 border-red-700" variant="outline"><span className="text-xl mr-2">😢</span> Tidak Mengerjakan</Button>
+        <Button onClick={() => updateTask(false)} className="flex-1 text-red-700 border-red-700" variant="outline"><span className="text-xl mr-2">😢</span> {value.forbidden ? 'Sedang Berhalangan': 'Tidak Mengerjakan'}</Button>
       </DrawerClose>
     </DrawerFooter>
   </DrawerContent>
