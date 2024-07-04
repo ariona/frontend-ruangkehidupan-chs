@@ -264,13 +264,17 @@ function Statistik() {
           <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
 
         </Button>
-        <Button asChild variant="outline">
-          <PDFDownloadLink document={<Report />} fileName={`scorecard-${user ? user.name : sessionUser.name}-${format(date.from, "dd MM yy")}–${format(date.to, "dd MMM yy")}.pdf`}>
-            {({ blob, url, loading, error }) =>
-              loading ? <RefreshCw size={16} className='animate-spin' /> : <Download size={16} />
-            }
-          </PDFDownloadLink>
-        </Button>
+        {
+          (user || sessionUser) && (
+            <Button asChild variant="outline">
+              <PDFDownloadLink document={<Report />} fileName={`scorecard-${user ? user.name : sessionUser.name}-${format(date.from, "dd MM yy")}–${format(date.to, "dd MMM yy")}.pdf`}>
+                {({ blob, url, loading, error }) =>
+                  loading ? <RefreshCw size={16} className='animate-spin' /> : <Download size={16} />
+                }
+              </PDFDownloadLink>
+            </Button>
+          )
+        }
 
       </div>
 

@@ -77,6 +77,7 @@ export function SessionProvider({ children }) {
   const [activeInvoice, setActiveInvoice] = useState(null)
   const [enabledRanges, setEnabledRanges] = useState(null)
   const [limit, setLimit] = useState(null)
+  const [rank, setRank] = useState(0)
 
   useEffect(()=>{
     const tk = Cookies.get('token')
@@ -134,6 +135,7 @@ export function SessionProvider({ children }) {
         const response = await request.json()
 
         if (!request.ok) throw Error(response)
+        setRank(response.data.chs_rank)
         resolve(response.data.user)
       } catch (error) {
         reject({
@@ -203,7 +205,7 @@ export function SessionProvider({ children }) {
 
 
   return (
-    <SessionContext.Provider value={{user, token, isMember, invoices, initialized, activePackage, activeInvoice, packages, limit, setUser, setToken, logout,setActivePackage, setActiveInvoice, eventDate}}>
+    <SessionContext.Provider value={{user, token, isMember, invoices, initialized, activePackage, activeInvoice, packages, limit, setUser, setToken, logout,setActivePackage, setActiveInvoice, eventDate, rank}}>
       {children}
     </SessionContext.Provider>
   );

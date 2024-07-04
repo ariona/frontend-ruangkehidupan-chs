@@ -21,7 +21,7 @@ import { AlertDialogCancel } from "@radix-ui/react-alert-dialog";
 
 export default function ProfilePage () {
 
-  const {user, invoices, isMember,initialized, logout, activePackage, activeInvoice, packages, token, limit, setActiveInvoice} = useSession()
+  const {user, invoices, isMember,initialized, logout, activePackage, activeInvoice, packages, token, limit, setActiveInvoice, rank} = useSession()
   const [packageIndex, setPackageIndex] = useState(-1)
   const [email, setEmail] =useState('')
   const [inviteError, setInviteError] = useState(false)
@@ -91,9 +91,15 @@ export default function ProfilePage () {
 
   return <>
     <div className={`bg-slate-800 px-2 min-h-[200px] ${activePackage ? 'pb-10' : 'pb-4'} flex items-end tracking-tight`}>
-      <div className="p-4">
-        <h2 className="font-bold text-lg text-slate-100 leading-none">{user.name}</h2>
-        <span className="text-slate-400 text-sm">{user.email || user.phone}</span>
+      <div className="p-4 flex w-full items-end">
+        <div className="flex-1">
+          <h2 className="font-bold text-xl text-slate-100 leading-none">{user.name}</h2>
+          <span className="text-slate-400 text-sm">{user.email || user.phone}</span>
+        </div>
+        <div className="text-white text-right">
+          <div className="text-2xl font-bold italic">#{rank}</div>
+          <div className="text-slate-300 text-sm">Peringkat Leaderboard</div>
+        </div>
       </div>
     </div>
 
