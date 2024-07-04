@@ -21,9 +21,10 @@ import { AlertDialogCancel } from "@radix-ui/react-alert-dialog";
 
 export default function ProfilePage () {
 
-  const {user, invoices, isMember,initialized, logout, activePackage, activeInvoice, packages, token} = useSession()
+  const {user, invoices, isMember,initialized, logout, activePackage, activeInvoice, packages, token, limit, setActiveInvoice} = useSession()
   const [packageIndex, setPackageIndex] = useState(-1)
   const [email, setEmail] =useState('')
+  const [inviteError, setInviteError] = useState(false)
 
   useEffect(()=>{
     if (!initialized || !activePackage) return
@@ -45,16 +46,22 @@ export default function ProfilePage () {
           method: 'GET',
           headers:{Authorization: token}
         })
-        const inviteResponse = inviteRequest.json()
+        const inviteResponse = await inviteRequest.json()
 
         console.log(inviteResponse)
+
+        setActiveInvoice(inviteResponse.data)
+        setEmail('')
       } else {
-        throw Error(response.message)
+        if (request.status == 404) {
+          throw 'Email belum terdaftar di Ruangkehidupan.id'
+        }
       }
 
 
     } catch (err) {
       console.log('error invite', err)
+      setInviteError(err)
     }
   }
 
@@ -64,8 +71,9 @@ export default function ProfilePage () {
         method: 'GET',
         headers:{Authorization: token}
       })
-      const removeResponse = removeRequest.json()
+      const removeResponse = await removeRequest.json()
 
+      setActiveInvoice(removeResponse.data)
       console.log(removeResponse)
     } catch (err) {
       console.log('error remove', err)
@@ -147,50 +155,61 @@ export default function ProfilePage () {
       (activePackage != null && activePackage.price >= 750000 && activeInvoice.user.id == user.id) && (
         <div className="p-4">
           <h2 className="font-bold mb-4 -text-lg border-l-4 border-yellow-500 pl-4 py-2 mt-4 uppercase">Invite User</h2>
-          <div className="text-slate-500">
-            <p>Invite pengguna Ruangkehidupan dalam program ini (Pastikan email terdaftar di ruangkehidupan.id</p>
+          <div className="text-slate-500 prose">
+            <p>Anda dapat mengundang {limit} anggota lagi untuk menggunakan aplikasi ini, pastikan email terdaftar di <a href="https://ruangkehidupan.id">RuangKehidupan.id</a></p>
           </div>
-          <div className="flex gap-2 mt-4">
-            <Input value={email} onChange={e=>setEmail(e.target.value)} type="text" placeholder="Masukkan alamat Email" className="bg-white" />
-            <Button disabled={!email} onClick={onInvite} className="flex gap-2"><Mail size={16} /> Invite</Button>
-          </div>
+          {
+            (activeInvoice.access.length < limit) && <>
+              <div className="flex gap-2 mt-4">
+                <Input value={email} onChange={e=>setEmail(e.target.value)} type="text" placeholder="Masukkan alamat Email" className="bg-white" />
+                <Button disabled={!email} onClick={onInvite} className="flex gap-2"><Mail size={16} /> Invite</Button>
+              </div>
 
-          {(activeInvoice.access.length > 0) && <h2 className="font-bold mt-8 mb-4">Member yang telah diinvite</h2>}
-          <div className="bg-white rounded-md overflow-hidden shadow-sm border">
-            {
-              activeInvoice.access.map(i=>(
-                <div key={i.id} className="py-2 px-4 flex space-between items-center hover:bg-slate-50">
-                  <div className="flex-1">
-                    <h3 className="font-bold">{i.name}</h3>
-                    <span className="text-sm text-slate-500">{i.email} – {i.phone}</span>
+              {
+                inviteError && <div className="text-red-600 text-sm mt-2">{JSON.stringify(inviteError)}</div>
+              }
+            </>
+          }
+
+          {(activeInvoice.access.length > 0) && <>
+            <h2 className="font-bold mt-8 mb-4">Member yang telah diinvite</h2>
+            <div className="bg-white rounded-md overflow-hidden shadow-sm border">
+              {
+                activeInvoice.access.map(i=>(
+                  <div key={i.id} className="py-2 px-4 flex space-between items-center hover:bg-slate-50">
+                    <div className="flex-1">
+                      <h3 className="font-bold">{i.name}</h3>
+                      <span className="text-sm text-slate-500">{i.email} – {i.phone}</span>
+                    </div>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="ghost"><Trash2 size={16} /></Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle className="font-bold">Hapus Akses</AlertDialogTitle>
+                          <AlertDialogDescription>Hapus pengguna ini dari akses ceklis?</AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel asChild>
+                            <Button variant="ghost">Batal</Button>
+                          </AlertDialogCancel>
+                          <AlertDialogAction onClick={()=>onRemoveAccess(i.id)}>Hapus</AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                   </div>
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="ghost"><Trash2 size={16} /></Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle className="font-bold">Hapus Akses</AlertDialogTitle>
-                        <AlertDialogDescription>Hapus pengguna ini dari akses ceklis?</AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel asChild>
-                          <Button variant="ghost">Batal</Button>
-                        </AlertDialogCancel>
-                        <AlertDialogAction onClick={()=>onRemoveAccess(i.id)}>Hapus</AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </div>
-              ))
-            }
-          </div>
+                ))
+              }
+            </div>
+          </>}
+
         </div>
       )
     }
 
-    <div className="mt-8 p-4">
+    {/* <div className="mt-8 p-4">
       <Button onClick={logout} className="w-full" variant="outline"><LogOut strokeWidth={1.5} className="mr-2" size={16} /> Logout</Button>
-    </div>
+    </div> */}
   </>
 }

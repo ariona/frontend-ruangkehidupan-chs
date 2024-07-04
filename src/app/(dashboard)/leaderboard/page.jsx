@@ -16,6 +16,17 @@ import { Button } from '@/components/ui/button'
 import { useSearchParams } from 'next/navigation'
 import { format, lastDayOfMonth } from 'date-fns'
 import { CalendarIcon } from 'lucide-react'
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@/components/ui/drawer"
+import { Calendar } from '@/components/ui/calendar-full'
 
 function Leaderboard (props) {
   const {token} = useSession()
@@ -52,6 +63,16 @@ function Leaderboard (props) {
   }
   const { data, size, setSize } = useSWRInfinite(token ? getKey : null, fetcher)
   const isEmpty = data && data[0].data.length == 0
+
+  function onChangeDate(e) {
+    setPicker(false)
+
+    setFilterDate({
+      from: date.from,
+      to: date?.to ?? date.from
+    })
+
+  }
 
   return <>
     <div className="bg-white p-4 flex flex-col items-start sticky top-0 border-b z-10">
@@ -141,6 +162,33 @@ function Leaderboard (props) {
       </div>
     }
     {/* <pre dangerouslySetInnerHTML={{__html: JSON.stringify(data, null, 2)}}></pre> */}
+    <Drawer open={picker} onOpenChange={setPicker}>
+      <DrawerContent className="max-w-[640px] mx-auto">
+        <DrawerHeader className="text-left">
+          <DrawerTitle className="mb-2">
+            <div className="flex justify-between">
+              <div className="text-lg font-bold mb-2">Filter Tanggal</div>
+            </div>
+          </DrawerTitle>
+          {/* <DrawerDescription className="mb-8">
+            {task.info}
+          </DrawerDescription> */}
+        </DrawerHeader>
+        <Calendar
+          selected={date}
+          onSelect={setDate}
+          mode="range"
+          defaultMonth={initialRange.from}
+          initialFocus
+          className="w-full"
+        />
+        <DrawerFooter className="pt-2 flex flex-col gap-2">
+          <DrawerClose asChild>
+            <Button onClick={onChangeDate} className="w-full">Filter Tanggal</Button>
+          </DrawerClose>
+        </DrawerFooter>
+      </DrawerContent>
+  </Drawer>
   </>
 }
 

@@ -47,7 +47,7 @@ function Statistik() {
   const today = new Date()
   const initialRange= {
     from: search.get('date_start') ?? (new Date()).setDate(1),
-    to: search.get('date_end') ?? lastDayOfMonth(new Date())
+    to: search.get('date_end') ?? new Date()
   };
 
   const [picker, setPicker]  = useState(false)
@@ -109,7 +109,11 @@ function Statistik() {
               <Text style={{fontFamily: 'Rubik', fontWeight: 500}}>{format(filterDate.from, 'EEEE, dd MMM yyyy', {locale: id})} – {format(filterDate.to, 'EEEE, dd MMM yyyy', {locale: id})}</Text>
             </View>
             <View>
-              <Text style={{fontFamily: 'Rubik', fontWeight: 500}}>{summary.score}</Text>
+              <Text style={{
+                fontFamily: 'Rubik',
+                fontWeight: 500,
+                color: summary.score < 33 ? '#dc2626' : summary.score < 66 ? '#f59e0b' : '#16a34a'
+              }}>{summary.score}</Text>
             </View>
           </View>
           <View style={{marginTop: 24}}></View>
@@ -121,7 +125,9 @@ function Statistik() {
                   <Text style={{fontSize: 12, color: '#888', fontFamily: 'Rubik', fontWeight:500}}>{i.info}</Text>
                 </View>
                 <View>
-                  <Text style={{fontSize: 14,fontFamily: 'Rubik', fontWeight: 500}}>
+                  <Text style={{fontSize: 14,fontFamily: 'Rubik', fontWeight: 500,
+                    color: i.score < 33 ? '#dc2626' : i.score < 66 ? '#f59e0b' : '#16a34a'
+                  }}>
                       {i.score.endsWith('.00') ? parseFloat(i.score).toFixed(0) : i.score}
                   </Text>
                 </View>
@@ -259,7 +265,7 @@ function Statistik() {
 
         </Button>
         <Button asChild variant="outline">
-          <PDFDownloadLink document={<Report />} fileName="somename.pdf">
+          <PDFDownloadLink document={<Report />} fileName={`scorecard-${user ? user.name : sessionUser.name}-${format(date.from, "dd MM yy")}–${format(date.to, "dd MMM yy")}.pdf`}>
             {({ blob, url, loading, error }) =>
               loading ? <RefreshCw size={16} className='animate-spin' /> : <Download size={16} />
             }

@@ -43,14 +43,16 @@ export default function CHS () {
 
   // Redirect to login if not logged in
   useEffect(()=>{
-    if (!user || !activePackage || !token) return
-    
-    setIsWithinActivePackage(isWithinInterval(today, activePackage.ranges))
+    if (!user || !token || !activePackage) return
+
     getActivity()
   },[user, selected, activePackage, token])
 
-
   async function getActivity() {
+    if (!activePackage) return setExpired(true)
+
+    setIsWithinActivePackage(isWithinInterval(today, activePackage.ranges))
+
     try {
       if (!activePackage || !isWithinInterval(selected, activePackage.ranges)) return setExpired(true)
 
@@ -86,13 +88,13 @@ export default function CHS () {
           'Authorization': Cookies.get('token')
         },
         body: JSON.stringify({
-          date: format(today, 'yyyy-MM-dd'),
+          date: format(selected, 'yyyy-MM-dd'),
           activity: data//updatedTasks
         })
       })
       const response = await request.json()
 
-      console.log(response)
+      // console.log(response)
     } catch (err) {
       console.log(err)
     }
@@ -119,9 +121,9 @@ export default function CHS () {
         <h2 className="font-bold flex-1 text-lg">
           {isToday(selected) ? 'Hari ini' : format(selected, 'EEEE, d MMM yyyy', {locale: id})}
         </h2>
-        <Link href="/statistik">
+        {/* <Link href="/statistik">
           <Button variant="ghost"><BarChart2 strokeWidth={1.5} className='text-slate-400' /></Button>
-        </Link>
+        </Link> */}
         <Drawer open={datePicker} onOpenChange={setDatePicker}>
           <DrawerTrigger asChild>
             <Button variant="ghost"><CalendarIcon strokeWidth={1.5} className='text-slate-400' /></Button>
@@ -183,24 +185,36 @@ export default function CHS () {
             {/* { isBeforeEvent && "Event belum dimulai" }
             { isAfterEvent && "Event telah berakhir" }
             { !isWithinActivePackage && "Paket anda telah selesai"} */}
+            {/* <pre dangerouslySetInnerHTML={{__html: JSON.stringify(activePackage)}}></pre> */}
             {
-              isBeforeEvent
-                ? "Event belum dimulai"
-                : isAfterEvent
-                  ? "Event telah berakhir"
-                  : !isWithinActivePackage
-                    ? "Paket anda telah selesai"
-                    : "Terjadi kesalahan"
+              activePackage
+                ? isBeforeEvent
+                  ? "Event belum dimulai"
+                  : isAfterEvent
+                    ? "Event telah berakhir"
+                    : !isWithinActivePackage
+                      ? "Paket anda telah selesai"
+                      : "Terjadi kesalahan"
+                : 'Tidak ada pake aktif'
             }
           </h2>
           {
-            isBeforeEvent
-              ? <p>Event <em>Insya Allah</em> akan dimulai pada tanggal {format(eventDate.start, 'EEEE, dd MMMM yyyy', {locale: id}).replace('Minggu', 'Ahad')}</p>
-              : isAfterEvent
-                ? <p>Alhamdulillah Event Perjalanan 90 Hari Jadi Lebih Baik telah usai. Nantikan event lainnya di RuangKehidupan.id</p>
-                : !isWithinActivePackage
-                  ? <p>Masa aktif Paket Ceklis Anda tidak berlaku untuk saat ini, Paket adna berlaku mulai {format(activePackage.ranges.start, 'EEEE, d MMMM yyyy',{locale: id})} – {format(activePackage.ranges.end, 'EEEE, d MMMM yyyy',{locale: id})}</p>
-                  : <p>Terjadi kesalahan pada sistem, silahkan hubungi Admin</p>
+            activePackage
+              ? isBeforeEvent
+                ? <p>Event <em>Insya Allah</em> akan dimulai pada tanggal {format(eventDate.start, 'EEEE, dd MMMM yyyy', {locale: id}).replace('Minggu', 'Ahad')}</p>
+                : isAfterEvent
+                  ? <p>Alhamdulillah Event Perjalanan 90 Hari Jadi Lebih Baik telah usai. Nantikan event lainnya di RuangKehidupan.id</p>
+                  : !isWithinActivePackage
+                    ? <p>Masa aktif Paket Ceklis Anda tidak berlaku untuk saat ini, Paket anda berlaku mulai {format(activePackage.ranges.start, 'EEEE, d MMMM yyyy',{locale: id})} – {format(activePackage.ranges.end, 'EEEE, d MMMM yyyy',{locale: id})}</p>
+                    : <p>Terjadi kesalahan pada sistem, silahkan hubungi Admin</p>
+              : <>
+                  <p>Anda belum membeli event perjalanan 90 hari menjadi baik</p>
+                  <div className="mt-4">
+                    <Button asChild>
+                      <Link href="https://www.ruangkehidupan.id/event/perjalanan-90-hari">Ikuti Event</Link>
+                    </Button>
+                  </div>
+                </>
           }
           {/* {isBeforeEvent && <p>Event <em>Insya Allah</em> akan dimulai pada tanggal {format(eventDate.start, 'EEEE, dd MMMM yyyy', {locale: id}).replace('Minggu', 'Ahad')}</p> }
           {isAfterEvent && <p>Alhamdulillah Event Perjalanan 90 Hari Jadi Lebih Baik telah usai. Nantikan event lainnya di RuangKehidupan.id</p>}

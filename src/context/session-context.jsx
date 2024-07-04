@@ -15,7 +15,7 @@ const packages = [
     description: 'Ceklis 7 Hari (7-13 Juli 2024)',
     price: 10000,
     ranges: {
-      start: parse('2024-07-07', 'yyyy-MM-dd', new Date()),
+      start: parse('2024-07-01', 'yyyy-MM-dd', new Date()),
       end: parse('2024-07-13 23:59','yyyy-MM-dd HH:mm', new Date()),
     }
   },
@@ -25,7 +25,7 @@ const packages = [
     description: 'Ceklis 1 Bulan (7 Juli - 7 Agustus 2024)',
     price: 150000,
     ranges: {
-      start: parse('2024-07-07', 'yyyy-MM-dd', new Date()),
+      start: parse('2024-07-01', 'yyyy-MM-dd', new Date()),
       end: parse('2024-08-07 23:59','yyyy-MM-dd HH:mm', new Date()),
     }
   },
@@ -35,7 +35,7 @@ const packages = [
     description: 'Ceklis 3 Bulan (7 Juli - 7 Oktober 2024)',
     price: 300000,
     ranges: {
-      start: parse('2024-07-07', 'yyyy-MM-dd', new Date()),
+      start: parse('2024-07-01', 'yyyy-MM-dd', new Date()),
       end: parse('2024-10-07 23:59','yyyy-MM-dd HH:mm', new Date()),
     }
   },
@@ -45,7 +45,7 @@ const packages = [
     description: 'Ceklis 3 Bulan (7 Juli - 7 Oktober 2024)',
     price: 750000,
     ranges: {
-      start: parse('2024-07-07', 'yyyy-MM-dd', new Date()),
+      start: parse('2024-07-01', 'yyyy-MM-dd', new Date()),
       end: parse('2024-10-07 23:59','yyyy-MM-dd HH:mm', new Date()),
     }
   },
@@ -53,26 +53,16 @@ const packages = [
     id: 'full-5',
     label: 'Paket Family (5 Orang)',
     description: 'Ceklis 3 Bulan (7 Juli - 7 Oktober 2024)',
-    price: 1000000,
+    price: 1200000,
     ranges: {
-      start: parse('2024-07-07', 'yyyy-MM-dd', new Date()),
-      end: parse('2024-10-07 23:59','yyyy-MM-dd HH:mm', new Date()),
-    }
-  },
-  {
-    id: 'demo',
-    label: 'Paket Demo',
-    description: 'Ceklis All Time',
-    price: 1000000,
-    ranges: {
-      start: parse('2024-06-01', 'yyyy-MM-dd', new Date()),
+      start: parse('2024-07-01', 'yyyy-MM-dd', new Date()),
       end: parse('2024-10-07 23:59','yyyy-MM-dd HH:mm', new Date()),
     }
   }
 ]
 
 const eventDate = {
-  start: parse('2024-07-07', 'yyyy-MM-dd', new Date()),
+  start: parse('2024-07-01', 'yyyy-MM-dd', new Date()),
   end: parse('2024-10-07 23:59','yyyy-MM-dd HH:mm', new Date()),
 }
 
@@ -86,12 +76,13 @@ export function SessionProvider({ children }) {
   const [activePackage, setActivePackage] = useState(null)
   const [activeInvoice, setActiveInvoice] = useState(null)
   const [enabledRanges, setEnabledRanges] = useState(null)
+  const [limit, setLimit] = useState(null)
 
   useEffect(()=>{
     const tk = Cookies.get('token')
 
     // Session not logged in
-    if (!tk) router.replace(`/login?r=${encodeURIComponent(location.pathname + location.search)}`)
+    if (!tk) router.replace(`https://ruangkehidupan.id/login?r=${encodeURIComponent('https://chs.ruangkehidupan.id')}`)
 
     getSessionProfile(tk).then((user)=>{
 
@@ -99,20 +90,38 @@ export function SessionProvider({ children }) {
       setUser(user)
 
       getMemberStatus(tk).then(invoice=>{
-
         if (invoice.length) {
           setInvoices(invoice)
           setIsMember(invoice.length>0)
-
           getActivePackage(invoice)
         }
-
         setInitialized(true)
       }).catch(err=>{
         console.log('getMemberStatus', err)
       })
+
+      // if (user.id == 6668) {
+      //   const inv = [
+      //     {
+      //       id: 123,
+      //       amount: 750000,
+      //       access: [],
+      //       user
+      //     }
+      //   ]
+      //   setInvoices(inv)
+      //   setIsMember(true)
+      //   getActivePackage(inv)
+
+      //   setInitialized(true)
+
+      // } else {
+        
+      // }
+
     }).catch(err=>{
       console.log('getSessionProfile', err)
+      // router.replace(`https://ruangkehidupan.id/login?r=${encodeURIComponent('https://chs.ruangkehidupan.id')}`)
     })
 
     // setInitialized(true)
@@ -157,9 +166,8 @@ export function SessionProvider({ children }) {
   function getActivePackage(invoices){
     const memberLvl = sortBy(invoices.map(i=>i.amount), i=>i)
 
-    // console.log('getActivePackage', memberLvl)
-
-    setActiveInvoice(invoices.find(i=>i.amount == memberLvl[0]))
+    console.log('getActivePackage', memberLvl[0])
+    setActiveInvoice(sortBy(invoices, i=>i.amount)[0])
 
     switch(memberLvl[0]){
       case 10000:
@@ -173,11 +181,13 @@ export function SessionProvider({ children }) {
         break;
       case 750000:
         setActivePackage(packages.find(i=>i.id == 'full-3'))
+        setLimit(2)
         break;
       case 1000000:
         setActivePackage(packages.find(i=>i.id == 'full-5'))
+        setLimit(4)
         break;
-      case 1000000000:
+      case 0:
         setActivePackage(packages.find(i=>i.id == 'demo'))
     }
   }
@@ -193,7 +203,7 @@ export function SessionProvider({ children }) {
 
 
   return (
-    <SessionContext.Provider value={{user, token, isMember, invoices, initialized, activePackage, activeInvoice, packages, setUser, setToken, logout, eventDate}}>
+    <SessionContext.Provider value={{user, token, isMember, invoices, initialized, activePackage, activeInvoice, packages, limit, setUser, setToken, logout,setActivePackage, setActiveInvoice, eventDate}}>
       {children}
     </SessionContext.Provider>
   );

@@ -18,8 +18,9 @@ export default function Task({task, onUpdate = (val) => { }}) {
       </div>
       <div className="flex-1 py-3 min-h-[64px] border-b flex flex-col justify-center">
         <h2 className='font-semibold leading-tight'>{task.title}</h2>
-        {task.forbidden && <div className='text-sm text-slate-400'>Sedang halangan</div>}
-        {task.note && <div className='text-sm text-slate-400'>{task.note}</div>}
+        <div className='text-sm text-slate-500'>{task.info}</div>
+        {task.forbidden && <div className='text-sm text-slate-500 mt-2'>Sedang halangan</div>}
+        {task.note && <div className='text-sm text-slate-500 mt-2'>{task.note}</div>}
       </div>
     </div>
   </TaskDialog>

@@ -9,9 +9,9 @@ export default function BottomNav() {
 
   return <div className="sticky bottom-0 bg-white py-2 px-4 flex border-t z-50">
     <img src="/logo-chs.png" alt="Perjalanan 90 Hari" className='h-[72px] -mt-8' />
-    <Link href="/check" className={`z-[1] relative flex-1 flex flex-col items-center justify-center ${pathname == '/check' ? 'text-black': 'text-slate-500'}`}>
+    <Link href="/" className={`z-[1] relative flex-1 flex flex-col items-center justify-center ${pathname == '/' ? 'text-black': 'text-slate-500'}`}>
       {
-        pathname == '/check' && <div className="absolute bg-yellow-500 inset-0 -inset-y-2 -skew-x-[10deg] -z-[1]"></div>
+        pathname == '/' && <div className="absolute bg-yellow-500 inset-0 -inset-y-2 -skew-x-[10deg] -z-[1]"></div>
       }
       <ListChecks />
       <div className="text-[11px] mt-1 uppercase font-[500] tracking-tight">Ceklis</div>
