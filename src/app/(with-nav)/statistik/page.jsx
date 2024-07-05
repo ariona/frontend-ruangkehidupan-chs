@@ -41,7 +41,7 @@ import { Page, Text, View, Document, StyleSheet, Font, Image } from '@react-pdf/
 
 
 function Statistik() {
-  const {token, user: sessionUser, activePackage} = useSession()
+  const {token, user: sessionUser, activePackage, rank, participants} = useSession()
   const router  = useRouter()
   const search = useSearchParams()
   const today = new Date()
@@ -380,6 +380,11 @@ function Statistik() {
                       </div>
                     }
                   </div>
+                </div>
+                <div className="text-right border-l px-4 flex flex-col items-end justify-center">
+                <div className="text-slate-600 text-sm">Peringkat</div>
+                  <div className="text-2xl font-bold italic">#{rank}</div>
+                  <div className="text-slate-600 text-sm">Dari {participants} peserta</div>
                 </div>
               </div>
             </div>
