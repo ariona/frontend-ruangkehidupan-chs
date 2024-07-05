@@ -133,7 +133,7 @@ export default function ProfilePage () {
                 {
                   packages.slice(packageIndex+1).map(i=>(
                     <div className="basis-1/2 flex-1 p-2" key={i.id} >
-                      <a href={`http://ruangkehidupan.test:3001/event/perjalanan-90-hari/checkout?amount=${i.price}`} target="_blank" className="block border p-4 bg-white shadow-sm rounded-lg hover:shadow-xl transition cursor-pointer">
+                      <a href={`https://ruangkehidupan.id/event/perjalanan-90-hari/checkout?amount=${i.price}`} target="_blank" className="block border p-4 bg-white shadow-sm rounded-lg hover:shadow-xl transition cursor-pointer">
                         <div className="w-full">
                           <div className="flex-1 mb-4">
                             <h2 className="font-bold">{i.label}</h2>
