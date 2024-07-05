@@ -48,13 +48,13 @@ export default function ProfilePage () {
         })
         const inviteResponse = await inviteRequest.json()
 
-        console.log(inviteResponse)
+        setInviteError(false)
 
         setActiveInvoice(inviteResponse.data)
         setEmail('')
       } else {
         if (request.status == 404) {
-          throw 'Email belum terdaftar di Ruangkehidupan.id'
+          throw 404
         }
       }
 
@@ -172,7 +172,11 @@ export default function ProfilePage () {
               </div>
 
               {
-                inviteError && <div className="text-red-600 text-sm mt-2">{JSON.stringify(inviteError)}</div>
+                (inviteError == 404)
+                  ? <div className="bg-red-50 border border-red-100 p-2 text-sm mt-2">
+                      <p>Email ini belum terdaftar di ruangkehidupan.id, Untuk mendaftar silahkan buka laman <a className="underline" target="_blank" href="https://ruangkehidupan.id/login">https://ruangkehidupan.id/login</a></p>
+                    </div>
+                  : <div className="text-red-600 text-sm mt-2" dangerouslySetInnerHTML={{__html:JSON.stringify(inviteError)}}></div>
               }
             </>
           }
