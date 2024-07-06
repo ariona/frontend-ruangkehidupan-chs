@@ -8,7 +8,9 @@ export default function BottomNav() {
   const pathname = usePathname()
 
   return <div className="sticky bottom-0 bg-white py-2 px-4 flex border-t z-50">
-    <img src="/logo-chs.png" alt="Perjalanan 90 Hari" className='h-[72px] -mt-8' />
+    <Link href="http://ruangkehidupan.id/event/perjalanan-90-hari">
+      <img src="/logo-chs.png" alt="Perjalanan 90 Hari" className='h-[72px] -mt-8' />
+    </Link>
     <Link href="/" className={`z-[1] relative flex-1 flex flex-col items-center justify-center ${pathname == '/' ? 'text-black': 'text-slate-500'}`}>
       {
         pathname == '/' && <div className="absolute bg-yellow-500 inset-0 -inset-y-2 -skew-x-[10deg] -z-[1]"></div>
