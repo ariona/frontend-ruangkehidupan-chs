@@ -201,7 +201,7 @@ export default function CHS () {
           {
             activePackage
               ? isBeforeEvent
-                ? <p>Event <em>Insya Allah</em> akan dimulai pada tanggal {format(eventDate.start, 'EEEE, dd MMMM yyyy', {locale: id}).replace('Minggu', 'Ahad')}</p>
+                ? <p><em>Event Insya Allah</em> akan dimulai pada hari {format(eventDate.start, 'EEEE, d MMMM yyyy', {locale: id}).replace('Minggu', 'Ahad')}</p>
                 : isAfterEvent
                   ? <p>Alhamdulillah Event Perjalanan 90 Hari Jadi Lebih Baik telah usai. Nantikan event lainnya di RuangKehidupan.id</p>
                   : !isWithinActivePackage

@@ -15,7 +15,7 @@ const packages = [
     description: 'Ceklis 7 Hari (7-13 Juli 2024)',
     price: 10000,
     ranges: {
-      start: parse('2024-07-01', 'yyyy-MM-dd', new Date()),
+      start: parse('2024-07-07', 'yyyy-MM-dd', new Date()),
       end: parse('2024-07-13 23:59','yyyy-MM-dd HH:mm', new Date()),
     }
   },
@@ -25,7 +25,7 @@ const packages = [
     description: 'Ceklis 1 Bulan (7 Juli - 7 Agustus 2024)',
     price: 150000,
     ranges: {
-      start: parse('2024-07-01', 'yyyy-MM-dd', new Date()),
+      start: parse('2024-07-07', 'yyyy-MM-dd', new Date()),
       end: parse('2024-08-07 23:59','yyyy-MM-dd HH:mm', new Date()),
     }
   },
@@ -35,7 +35,7 @@ const packages = [
     description: 'Ceklis 3 Bulan (7 Juli - 7 Oktober 2024)',
     price: 300000,
     ranges: {
-      start: parse('2024-07-01', 'yyyy-MM-dd', new Date()),
+      start: parse('2024-07-07', 'yyyy-MM-dd', new Date()),
       end: parse('2024-10-07 23:59','yyyy-MM-dd HH:mm', new Date()),
     }
   },
@@ -45,7 +45,7 @@ const packages = [
     description: 'Ceklis 3 Bulan (7 Juli - 7 Oktober 2024)',
     price: 750000,
     ranges: {
-      start: parse('2024-07-01', 'yyyy-MM-dd', new Date()),
+      start: parse('2024-07-07', 'yyyy-MM-dd', new Date()),
       end: parse('2024-10-07 23:59','yyyy-MM-dd HH:mm', new Date()),
     }
   },
@@ -55,14 +55,14 @@ const packages = [
     description: 'Ceklis 3 Bulan (7 Juli - 7 Oktober 2024)',
     price: 1200000,
     ranges: {
-      start: parse('2024-07-01', 'yyyy-MM-dd', new Date()),
+      start: parse('2024-07-07', 'yyyy-MM-dd', new Date()),
       end: parse('2024-10-07 23:59','yyyy-MM-dd HH:mm', new Date()),
     }
   }
 ]
 
 const eventDate = {
-  start: parse('2024-07-01', 'yyyy-MM-dd', new Date()),
+  start: parse('2024-07-07', 'yyyy-MM-dd', new Date()),
   end: parse('2024-10-07 23:59','yyyy-MM-dd HH:mm', new Date()),
 }
 

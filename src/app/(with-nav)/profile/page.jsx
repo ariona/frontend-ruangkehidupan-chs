@@ -124,7 +124,7 @@ export default function ProfilePage () {
     {
       <div className="p-4">
         {
-          (activePackage == null || activePackage.price < 1000000) && (
+          (activePackage == null || activePackage.price < 300000) && (
             <>
               <h2 className="font-bold mb-4 -text-lg border-l-4 border-yellow-500 pl-4 py-2 mt-4 uppercase">Upgrade Paket</h2>
               {/* // http://ruangkehidupan.test:3001/event/perjalanan-90-hari/checkout?amount=750000 */}
