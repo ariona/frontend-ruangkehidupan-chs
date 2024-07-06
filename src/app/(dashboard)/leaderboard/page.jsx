@@ -1,5 +1,5 @@
 'use client'
-import {Suspense, useState} from 'react'
+import {Suspense, useEffect, useState} from 'react'
 import { Input } from "@/components/ui/input"
 import { useSession, user } from "@/context/session-context"
 import { ChevronRight } from "lucide-react"
@@ -27,9 +27,10 @@ import {
   DrawerTrigger,
 } from "@/components/ui/drawer"
 import { Calendar } from '@/components/ui/calendar-full'
+import { Lock } from 'lucide-react'
 
 function Leaderboard (props) {
-  const {token} = useSession()
+  const {token, user} = useSession()
   const [query, setQuery] = useState('')
   const search = useSearchParams()
   const initialRange= {
@@ -59,10 +60,12 @@ function Leaderboard (props) {
 
     // console.log(`${url}?${new URLSearchParams(params)}`)
 
-    return `${url}?page=${pageIndex}${query ? `&s=${query}` : ''}&${new URLSearchParams(params)}`
+    if (pageIndex === 0) return `${url}?${query ? `&s=${query}` : ''}&${new URLSearchParams(params)}`
+    return `${previousPageData.pagination.links.next}${query ? `&s=${query}` : ''}&${new URLSearchParams(params)}`
   }
-  const { data, size, setSize } = useSWRInfinite(token ? getKey : null, fetcher)
+  const { data, size, setSize } = useSWRInfinite(token && (user && user.role == 'admin') ? getKey : null, fetcher)
   const isEmpty = data && data[0].data.length == 0
+  const isReachingEnd = isEmpty || (data && data[data.length - 1].pagination.links.next === null)
 
   function onChangeDate(e) {
     setPicker(false)
@@ -71,8 +74,25 @@ function Leaderboard (props) {
       from: date.from,
       to: date?.to ?? date.from
     })
-
   }
+
+  useEffect(()=>{
+    if (user && user.role != 'admin') {
+    }
+
+  }, [user])
+
+  if (user && user.role != 'admin') return <div className="flex-1 bg-white p-8 flex flex-col items-center justify-center text-center z-10">
+    <Lock size={48} strokeWidth={1} className='mb-4 text-red-500' />
+    <h2 className="font-bold text-xl">Anda tidak memiliki akses</h2>
+    <p className='text-slate-600'>Anda tidak memiliki akses pada halaman ini. Silahkan Login ulang sebagai Administrator</p>
+
+    <div className="mt-4">
+      <Button asChild>
+        <Link href="https://ruangkehidupan.id/login?r=https://chs.ruangkehidupan.id/leaderboard">Login ulang</Link>
+      </Button>
+    </div>
+  </div>
 
   return <>
     <div className="bg-white p-4 flex flex-col items-start sticky top-0 border-b z-10">
@@ -115,7 +135,7 @@ function Leaderboard (props) {
           <div className="flex justify-between pr-4 py-3 items-center border-b gap-4 bg-white cursor-pointer group">
             <div className="transition self-stretch w-1.5 -my-3 bg-transparent group-hover:bg-yellow-500"></div>
             <div className="w-6 text-right italic">
-              #{index+1}
+              #{(index+1)+(pageIndex*10)}
             </div>
             <img className="w-12 h-12 aspect-square rounded-full" src={item.user.avatar ?? `https://www.gravatar.com/avatar/${sha256(item.user.email)}?d=retro&r=6}`} alt="" />
             <div className="flex-1">
@@ -148,6 +168,12 @@ function Leaderboard (props) {
           </div>
         </Link>
       )))
+    }
+
+    {
+      !isReachingEnd && <div className="p-4">
+        <Button variant="outline" className="w-full" onClick={() => setSize(size + 1)}>Muat lebih banyak</Button>
+      </div>
     }
 
     {
