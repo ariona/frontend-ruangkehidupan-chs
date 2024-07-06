@@ -41,7 +41,7 @@ import { Page, Text, View, Document, StyleSheet, Font, Image } from '@react-pdf/
 
 
 function Statistik() {
-  const {token, user: sessionUser, activePackage, rank, participants} = useSession()
+  const {token, user: sessionUser, activePackage, participants} = useSession()
   const router  = useRouter()
   const search = useSearchParams()
   const today = new Date()
@@ -83,7 +83,8 @@ function Statistik() {
 
   const [summary, setSummary] = useState({
     score: 0,
-    chart: []
+    chart: [],
+    rank: 0
   })
 
   const [user, setUser] = useState(null)
@@ -160,6 +161,8 @@ function Statistik() {
     if (!data) return
     const score = data.data.summary.score
     const chart = data.data.summary.chart
+    const rank = data.data.chs_rank
+    const participants = data.data.user_joined_chs
     // console.log(chart.map(i=>({
     //   tanggal: format(parse(i.x, 'yyyy-MM-dd', new Date()), 'dd MMM'),
     //   score: parseFloat(i.y)
@@ -169,7 +172,9 @@ function Statistik() {
       chart: chart.map(i=>({
         tanggal: format(parse(i.x, 'yyyy-MM-dd', new Date()), 'dd MMM',{locale: id}),
         score: parseFloat(i.y)
-      }))
+      })),
+      rank,
+      participants
       // [
       //   {
       //     "id": 'chs',
@@ -383,8 +388,8 @@ function Statistik() {
                 </div>
                 <div className="text-right border-l px-4 flex flex-col items-end justify-center">
                 <div className="text-slate-600 text-sm">Peringkat</div>
-                  <div className="text-2xl font-bold italic">#{rank}</div>
-                  <div className="text-slate-600 text-sm">Dari {participants} peserta</div>
+                  <div className="text-2xl font-bold italic">#{summary.rank}</div>
+                  <div className="text-slate-600 text-sm">Dari {summary.participants} peserta</div>
                 </div>
               </div>
             </div>
