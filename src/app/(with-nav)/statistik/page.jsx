@@ -41,13 +41,13 @@ import { Page, Text, View, Document, StyleSheet, Font, Image } from '@react-pdf/
 
 
 function Statistik() {
-  const {token, user: sessionUser, activePackage, participants} = useSession()
+  const {token, user: sessionUser, activePackage, participants, eventDate} = useSession()
   const router  = useRouter()
   const search = useSearchParams()
   const today = new Date()
   const initialRange= {
-    from: search.get('date_start') ?? (new Date()).setDate(1),
-    to: search.get('date_end') ?? new Date()
+    from: search.get('date_start') ?? eventDate.start,
+    to: search.get('date_end') ?? eventDate.end
   };
 
   const [picker, setPicker]  = useState(false)

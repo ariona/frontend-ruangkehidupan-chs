@@ -28,7 +28,7 @@ import { RefreshCw } from "lucide-react"
 import { CalendarIcon } from "lucide-react"
 
 function StatistikTask(){
-  const {token, activePackage} = useSession()
+  const {token, activePackage, eventDate} = useSession()
   const router = useRouter()
   const search = useSearchParams()
   const initialRange= {
@@ -106,7 +106,7 @@ function StatistikTask(){
 
     const emptyDates = []
 
-    for(let date=1; date < todayDate; date++) {
+    for(let date=7; date < todayDate; date++) {
       if (filledDays.indexOf(date) == -1) {
         emptyDates.push(new Date(new Date().setDate(date)))
         // console.log('empty date', date)
@@ -373,6 +373,7 @@ function StatistikTask(){
                 disableNavigation
                 disabled={date=>{
                   if (!activePackage) return false
+                  if (date < eventDate.start) return true
                   return !isWithinInterval(date, activePackage.ranges) || date > today
                 }}
               />

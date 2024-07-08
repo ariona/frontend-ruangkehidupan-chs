@@ -30,12 +30,12 @@ import { Calendar } from '@/components/ui/calendar-full'
 import { Lock } from 'lucide-react'
 
 function Leaderboard (props) {
-  const {token, user} = useSession()
+  const {token, user, eventDate} = useSession()
   const [query, setQuery] = useState('')
   const search = useSearchParams()
   const initialRange= {
-    from: search.get('date_start') ?? (new Date()).setDate(1),
-    to: search.get('date_end') ?? lastDayOfMonth(new Date)
+    from: search.get('date_start') ?? eventDate.start,
+    to: search.get('date_end') ?? eventDate.end
   };
 
   const [picker, setPicker]  = useState(false)
@@ -134,37 +134,37 @@ function Leaderboard (props) {
         <Link href={`/statistik?user_id=${item.user.id}`} key={item.user.id}>
           <div className="flex justify-between pr-4 py-3 items-center border-b gap-4 bg-white cursor-pointer group">
             <div className="transition self-stretch w-1.5 -my-3 bg-transparent group-hover:bg-yellow-500"></div>
-            <div className="w-6 text-right italic">
+            <div className="w-6 text-right italic flex-shrink-0">
               #{(index+1)+(pageIndex*10)}
             </div>
             <img className="w-12 h-12 aspect-square rounded-full" src={item.user.avatar ?? `https://www.gravatar.com/avatar/${sha256(item.user.email)}?d=retro&r=6}`} alt="" />
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <h2 className="font-[500] mb-2" dangerouslySetInnerHTML={{__html: highlightText(item.user.name, query)}}></h2>
-              <div className="text-slate-600 text-sm flex flex-wrap gap-2 items-center">
+              <div className="text-slate-600 text-sm flex flex-wrap gap-2 items-center min-w-0">
                 {
-                  item.user.email && <span className="flex gap-2 leading-none">
+                  item.user.email && <span className="flex gap-2 leading-none break-words min-w-0">
                     <Mail size={16} className="text-slate-400" />
-                    <span dangerouslySetInnerHTML={{__html: highlightText(item.user.email, query)}}></span>
+                    <div className='flex-1 truncate' dangerouslySetInnerHTML={{__html: highlightText(item.user.email, query)}}></div>
                   </span>
                 }
                 {
-                  item.user.phone && <span target="_blank" className="flex gap-2 leading-none">
+                  item.user.phone && <span target="_blank" className="flex gap-2 leading-none break-words min-w-0">
                     <Phone size={16} className="text-slate-400" />
-                    <span dangerouslySetInnerHTML={{__html: highlightText(item.user.phone, query)}}></span>
+                    <div className='flex-1 truncate' dangerouslySetInnerHTML={{__html: highlightText(item.user.phone, query)}}></div>
                   </span>
                 }
               </div>
             </div>
             {
               (item && item.score) && (
-                <div className="relative w-[48px] aspect-square">
+                <div className="relative w-[48px] aspect-square flex-shrink-0">
                   <div className={`text-sm font-bold absolute inset-0 grid place-items-center border-2 rounded-full ${item.score < 33 ? 'border-red-500' : item.score < 66 ? 'border-yellow-500' : 'border-green-500'}`}>
                     {item.score.toString().endsWith('.00') ? parseFloat(item.score).toFixed(0) : item.score}
                   </div>
                 </div>
               )
             }
-            <ChevronRight />
+            <ChevronRight className='flex-shrink-0' />
           </div>
         </Link>
       )))
