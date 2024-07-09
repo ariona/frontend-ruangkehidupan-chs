@@ -187,7 +187,7 @@ export function SessionProvider({ children }) {
         setActivePackage(packages.find(i=>i.id == 'full-3'))
         setLimit(2)
         break;
-      case 1000000:
+      case 1200000:
         setActivePackage(packages.find(i=>i.id == 'full-5'))
         setLimit(4)
         break;

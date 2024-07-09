@@ -121,6 +121,8 @@ export default function ProfilePage () {
       )
     }
 
+    {/* <pre dangerouslySetInnerHTML={{__html: JSON.stringify(activePackage, null, 2)}}></pre> */}
+
     {
       <div className="p-4">
         {
@@ -176,7 +178,8 @@ export default function ProfilePage () {
                   ? <div className="bg-red-50 border border-red-100 p-2 text-sm mt-2">
                       <p>Email ini belum terdaftar di ruangkehidupan.id, Untuk mendaftar silahkan buka laman <a className="underline" target="_blank" href="https://ruangkehidupan.id/login">https://ruangkehidupan.id/login</a></p>
                     </div>
-                  : <div className="text-red-600 text-sm mt-2" dangerouslySetInnerHTML={{__html:JSON.stringify(inviteError)}}></div>
+                  : <div></div>
+                  // <div className="text-red-600 text-sm mt-2" dangerouslySetInnerHTML={{__html:JSON.stringify(inviteError)}}></div>
               }
             </>
           }
