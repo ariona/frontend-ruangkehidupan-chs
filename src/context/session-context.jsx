@@ -2,7 +2,8 @@
 
 import { parse } from 'date-fns';
 import Cookies from 'js-cookie';
-import sortBy from 'lodash.sortby';
+import reverse from 'lodash.reverse';
+import orderBy from 'lodash.orderby';
 import { useRouter } from 'next/navigation';
 import {useState, useEffect, createContext, useContext } from 'react';
 
@@ -168,10 +169,8 @@ export function SessionProvider({ children }) {
   }
 
   function getActivePackage(invoices){
-    const memberLvl = sortBy(invoices.map(i=>i.amount), i=>i)
-
-    console.log('getActivePackage', memberLvl[0])
-    setActiveInvoice(sortBy(invoices, i=>i.amount)[0])
+    const memberLvl = orderBy(invoices, ['amount'],['desc']).map(i=>i.amount)
+    setActiveInvoice(orderBy(invoices, ['amount'],['desc'])[0])
 
     switch(memberLvl[0]){
       case 10000:

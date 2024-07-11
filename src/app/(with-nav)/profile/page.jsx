@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { useSession } from "@/context/session-context";
 import {BookCheck} from 'lucide-react'
 import { useEffect, useState } from "react";
-import sortBy from 'lodash.sortby'
 import { ArrowRight } from "lucide-react";
 import { LogOut } from "lucide-react";
 import { RefreshCw } from "lucide-react";
