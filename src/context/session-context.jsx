@@ -2,7 +2,6 @@
 
 import { parse } from 'date-fns';
 import Cookies from 'js-cookie';
-import reverse from 'lodash.reverse';
 import orderBy from 'lodash.orderby';
 import { useRouter } from 'next/navigation';
 import {useState, useEffect, createContext, useContext } from 'react';
