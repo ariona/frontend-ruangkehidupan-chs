@@ -19,11 +19,9 @@ import {
   Drawer,
   DrawerClose,
   DrawerContent,
-  DrawerDescription,
   DrawerFooter,
   DrawerHeader,
   DrawerTitle,
-  DrawerTrigger,
 } from "@/components/ui/drawer"
 
 import { AgCharts } from "ag-charts-react";
@@ -39,43 +37,79 @@ const PDFDownloadLink = dynamic(
 );
 import { Page, Text, View, Document, StyleSheet, Font, Image } from '@react-pdf/renderer';
 
-
-function Statistik() {
-  const {token, user: sessionUser, activePackage, participants, eventDate} = useSession()
+export default function StatistikPage({ params }) {
+  const {token, user: sessionUser} = useSession()
   const router  = useRouter()
   const search = useSearchParams()
   const today = new Date()
-  const initialRange= {
-    from: search.get('date_start') ?? eventDate.start,
-    to: search.get('date_end') ?? eventDate.end
-  };
-
   const [picker, setPicker]  = useState(false)
 
-  const [date, setDate] = useState(initialRange)
-  const [filterDate, setFilterDate] = useState(initialRange)
+  const [ranges, setRanges] = useState(null)
+  const [date, setDate] = useState(null)
+  const [filterDate, setFilterDate] = useState(null)
+
+  //event
+  const [invoice, setInvoice] = useState(null)
+
+  useEffect(()=>{
+    if (!sessionUser || !token) return
+
+    getInvoice()
+
+  },[sessionUser, token])
+
+  async function getInvoice() {
+    try {
+      const request = await fetch(process.env.NEXT_PUBLIC_ENDPOINT + `/user/ticket/${params.slug}`, {
+        headers: {
+          'Authorization': token
+        }
+      })
+      const response = await request.json()
+      setInvoice(response.data)
+
+      // get date start & date end
+      const pricing = response?.data?.event?.pricing?.variants?.find(variant => variant?.value === response?.data?.amount);
+      if (pricing) {
+        const init= {
+          from: search.get('date_start') ?? pricing.date_start,
+          to: search.get('date_end') ?? pricing.date_end
+        };
+      
+        setRanges(init)
+        setDate(init)
+        setFilterDate(init)
+      }
+
+
+    } catch (err) {
+      console.log(err)
+    }
+  }
+
   const buildURL = () =>{
-    const url = process.env.NEXT_PUBLIC_ENDPOINT + '/chs/statistik'
-    const params = {
+    const url = process.env.NEXT_PUBLIC_ENDPOINT + `/chs/statistik/${invoice.event.slug}`
+    const sparams = {
     }
 
     if (search.get('user_id')) {
-      params.user_id = search.get('user_id')
+      sparams.user_id = search.get('user_id')
     }
     if (filterDate) {
-      params.date_start = format(filterDate.from,'yyyy-MM-dd'),
-      params.date_end = format(filterDate.to,'yyyy-MM-dd')
+      sparams.date_start = format(filterDate.from,'yyyy-MM-dd'),
+      sparams.date_end = format(filterDate.to,'yyyy-MM-dd')
     } else {
-      params.date_start = format(initialRange.from,'yyyy-MM-dd'),
-      params.date_end = format(initialRange.to,'yyyy-MM-dd')
+      if (ranges) {
+        sparams.date_start = format(ranges.from,'yyyy-MM-dd'),
+        sparams.date_end = format(ranges.to,'yyyy-MM-dd')
+      }
+      
     }
 
-    // console.log(`${url}?${new URLSearchParams(params)}`)
-
-    return `${url}?${new URLSearchParams(params)}`
+    return `${url}?${new URLSearchParams(sparams)}`
   }
   const fetcher = (url) => fetch(url,{headers: {Authorization: token}}).then(async data=> await data.json())
-  const { data, error, isLoading } = useSWR(token ? buildURL() : null, fetcher)
+  const { data, error, isLoading } = useSWR(token && invoice ? buildURL() : null, fetcher)
   const start = startOfMonth(new Date())
   const end = endOfMonth(new Date())
   const dates = eachDayOfInterval({start,end})
@@ -88,6 +122,27 @@ function Statistik() {
   })
 
   const [user, setUser] = useState(null)
+
+  useEffect(()=>{
+    const query = {}
+
+    if (search.get('user_id')) {
+      query.user_id = search.get('user_id')
+    }
+
+    if (filterDate) {
+      query.date_start = format(filterDate.from,'yyyy-MM-dd'),
+      query.date_end = format(filterDate.to,'yyyy-MM-dd')
+    } else {
+      if (ranges) {
+        query.date_start = format(ranges.from,'yyyy-MM-dd'),
+        query.date_end = format(ranges.to,'yyyy-MM-dd')
+      }
+    }
+
+    router.push(`/${params.slug}/statistik?${new URLSearchParams(query)}`)
+
+  }, [filterDate, ranges])
 
   const Report = () => (
     <Document>
@@ -156,17 +211,12 @@ function Statistik() {
     },
   });
 
-
   useEffect(()=>{
     if (!data) return
     const score = data.data.summary.score
     const chart = data.data.summary.chart
     const rank = data.data.chs_rank
     const participants = data.data.user_joined_chs
-    // console.log(chart.map(i=>({
-    //   tanggal: format(parse(i.x, 'yyyy-MM-dd', new Date()), 'dd MMM'),
-    //   score: parseFloat(i.y)
-    // })))
     setSummary({
       score,
       chart: chart.map(i=>({
@@ -175,13 +225,6 @@ function Statistik() {
       })),
       rank,
       participants
-      // [
-      //   {
-      //     "id": 'chs',
-      //     "color": "hsl(225, 70%, 50%)",
-      //     "data": chart.map(i=>({...i, x: format(parse(i.x, 'yyyy-MM-dd', new Date()), chart.length > 20 ? 'dd' : 'dd MMM', {locale: id}) } ))
-      //   }
-      // ]
     })
 
     setTasks(data.data.activity.map(i=>({
@@ -196,10 +239,6 @@ function Statistik() {
 
   },[data])
 
-  function getSummaryData() {
-    return data.data.summary
-  }
-
   function onChangeDate(e) {
     setPicker(false)
 
@@ -207,33 +246,9 @@ function Statistik() {
       from: date.from,
       to: date?.to ?? date.from
     })
-
-    // setFilterDate(date)
   }
 
-  useEffect(()=>{
-    const query = {}
-
-    if (search.get('user_id')) {
-      query.user_id = search.get('user_id')
-    }
-
-    if (filterDate) {
-      query.date_start = format(filterDate.from,'yyyy-MM-dd'),
-      query.date_end = format(filterDate.to,'yyyy-MM-dd')
-    } else {
-      query.date_start = format(initialRange.from,'yyyy-MM-dd'),
-      query.date_end = format(initialRange.to,'yyyy-MM-dd')
-    }
-
-    const queryParams = {
-      foo: 'value',
-      bar: 2,
-  }
-
-    router.push(`/statistik?${new URLSearchParams(query)}`)
-
-  }, [filterDate])
+  console.log({ date, filterDate })
 
 
   const Loader = () => <div className="flex-1 flex items-center justify-center">
@@ -243,15 +258,14 @@ function Statistik() {
     </div>
   </div>
 
+  if (!invoice) return <Loader/>
+
   return <>
-    <div className="bg-white py-4 pr-4 flex items-center sticky top-0 border-b z-10">
-      {
-        user && (
-          <Link href="/leaderboard">
-            <Button variant="ghost"><ArrowLeft /></Button>
-          </Link>
-        )
-      }
+   <div className="bg-white py-4 px-4 lg:sticky top-0 border-b z-10">
+    <div className="flex items-center pb-4">
+      <Link href={'/'} className="flex items-center gap-2 font-bold text-lg"><ArrowLeft /> {invoice?.event?.name}</Link>
+    </div>
+    <div className="flex items-center">
       <h2 className="font-bold text-xl pl-4 flex-1">Statistik</h2>
       <div className="relative flex gap-2">
         <Button
@@ -282,12 +296,9 @@ function Statistik() {
         }
 
       </div>
-
     </div>
 
-    {/* <pre className='w-full overflow-auto' dangerouslySetInnerHTML={{__html: JSON.stringify(sessionUser, null , 2)}}></pre>
-    <pre className='w-full overflow-auto' dangerouslySetInnerHTML={{__html: JSON.stringify(user, null , 2)}}></pre> */}
-
+    </div>
     {
       (!data || isLoading)
         ? <Loader/>
@@ -308,67 +319,6 @@ function Statistik() {
                   data: summary.chart,
                   series: [{type: "line",xKey: "tanggal",yKey: "score"}],
                 }} className='w-full' />
-                {/* <div className="w-[40px]">
-                  <ResponsiveLine
-                    data={summary.chart}
-                    layers={['axes']}
-                    yScale={{
-                      type: 'linear',
-                      min: 'auto',
-                      max: 100,
-                      stacked: true,
-                      reverse: false
-                    }}
-                    axisBottom={null}
-                    width={40}
-                    margin={{ top: 40, right: 20, bottom: 60, left: 40 }}
-                  />
-                </div>
-                <div className="flex overflow-x-auto whitespace-nowrap mr-4">
-                  <div className={`flex-shrink-0 w-[800px]`}>
-                    <ResponsiveLine
-                      data={summary.chart}
-                      margin={{ top: 40, right: 50, bottom: 60, left: 30 }}
-                      xScale={{ type: 'point' }}
-                      curve='linear'
-                      yScale={{
-                        type: 'linear',
-                        min: 'auto',
-                        max: 100,
-                        stacked: true,
-                        reverse: false
-                      }}
-                      yFormat=" >-.2f"
-                      axisTop={null}
-                      axisRight={null}
-                      axisBottom={{
-                        tickSize: 5,
-                        tickPadding: 5,
-                        tickRotation: -45,
-                        legend: 'Tanggal',
-                        legendOffset: 50,
-                        legendPosition: 'middle',
-                        truncateTickAt: 0
-                      }}
-                      pointSize={8}
-                      colors="#0d9488"
-                      lineWidth={1}
-                      pointColor="#0d9488"
-                      pointBorderWidth={1}
-                      pointBorderColor="#0d9488"
-                      useMesh={true}
-                      enableGridX={false}
-                      enableCrosshair={false}
-                      axisLeft={null}
-                      tooltip={(input) => {
-                        return (
-                          <div className='text-sm bg-white shadow-lg rounded-md py-1 px-2'>
-                            <strong>Tanggal {input.point.data.x}</strong>: {input.point.data.y}%
-                          </div>
-                      )}}
-                    />
-                  </div>
-                </div> */}
               </div>
 
               <div className="flex text-center mt-4 border-t">
@@ -400,7 +350,7 @@ function Statistik() {
                 tasks.map(task=>{
                   return (
                     <div className='bg-white border-b last:border-b-0' key={task.id} >
-                      <Link href={`/statistik-detail?id=${task.id}${search.get('user_id') ? `&user_id=${search.get('user_id')}` : ''}&${new URLSearchParams({date_start:format(filterDate.from,'yyyy-MM-dd'), date_end: format(filterDate.to,'yyyy-MM-dd')})}`}>
+                      <Link href={`/${params.slug}/statistik-detail?id=${task.id}${search.get('user_id') ? `&user_id=${search.get('user_id')}` : ''}&${new URLSearchParams({date_start:format(filterDate.from,'yyyy-MM-dd'), date_end: format(filterDate.to,'yyyy-MM-dd')})}`}>
                         <div className="flex gap-2 items-center p-4 hover:bg-slate-50">
                           <div className="flex-1">
                             <h2 className="font-bold">{task.title}</h2>
@@ -415,9 +365,6 @@ function Statistik() {
                           <ChevronRight strokeWidth={1.5} className='text-slate-500' />
                         </div>
                       </Link>
-                      {/* <div className="mt-2 pb-2">
-                        <WeekbarHistory task={task} history={task.history} />
-                      </div> */}
                     </div>
                   )
                 })
@@ -425,7 +372,6 @@ function Statistik() {
             </div>
           </div>
     }
-
     <Drawer open={picker} onOpenChange={setPicker}>
       <DrawerContent className="max-w-[640px] mx-auto">
         <DrawerHeader className="text-left">
@@ -442,10 +388,14 @@ function Statistik() {
           selected={date}
           onSelect={setDate}
           mode="range"
-          defaultMonth={initialRange.from}
+          defaultMonth={ranges.from}
           disabled={(date) => {
-            if (!activePackage) return false
-            return !isWithinInterval(date, activePackage.ranges) || date > today
+            if (!ranges) return false
+            const newranges = {
+              start: ranges.from,
+              end: ranges.to
+            }
+            return !isWithinInterval(date, newranges) || date > today
           }}
           initialFocus
           className="w-full"
@@ -457,15 +407,5 @@ function Statistik() {
         </DrawerFooter>
       </DrawerContent>
     </Drawer>
-
-
   </>
-}
-
-export default function StatistikPage() {
-  return (
-    <Suspense>
-      <Statistik/>
-    </Suspense>
-  )
 }

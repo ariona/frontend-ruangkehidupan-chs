@@ -27,8 +27,8 @@ import UserSummary from "@/components/user-summary"
 import { RefreshCw } from "lucide-react"
 import { CalendarIcon } from "lucide-react"
 
-function StatistikTask(){
-  const {token, activePackage, eventDate} = useSession()
+function StatistikTask({ params }){
+  const {token, user: sessionUser} = useSession()
   const router = useRouter()
   const search = useSearchParams()
   const initialRange= {
@@ -38,14 +38,50 @@ function StatistikTask(){
 
   const [picker, setPicker]  = useState(false)
 
+  const [ranges, setRanges] = useState(null)
   const [date, setDate] = useState(initialRange)
   const [filterDate, setFilterDate] = useState(initialRange)
 
   const today = new Date()
   const taskId = search.get('id')
 
+  //event
+  const [invoice, setInvoice] = useState(null)
+
+  useEffect(()=>{
+    if (!sessionUser || !token) return
+
+    getInvoice()
+
+  },[sessionUser, token])
+
+  async function getInvoice() {
+    try {
+      const request = await fetch(process.env.NEXT_PUBLIC_ENDPOINT + `/user/ticket/${params.slug}`, {
+        headers: {
+          'Authorization': token
+        }
+      })
+      const response = await request.json()
+      setInvoice(response.data)
+
+      // get date start & date end
+      const pricing = response?.data?.event?.pricing?.variants?.find(variant => variant?.value === response?.data?.amount);
+      if (pricing) {
+        setRanges({
+          start: pricing.date_start,
+          end: pricing.date_end
+        })
+      }
+
+
+    } catch (err) {
+      console.log(err)
+    }
+  }
+
   const buildURL = () =>{
-    const url = `${process.env.NEXT_PUBLIC_ENDPOINT}/chs/statistik/${taskId}`
+    const url = `${process.env.NEXT_PUBLIC_ENDPOINT}/chs/statistik/activity/${taskId}`
     const params = {
     }
 
@@ -60,12 +96,10 @@ function StatistikTask(){
       params.date_end = format(initialRange.to,'yyyy-MM-dd')
     }
 
-    console.log(`${url}?${new URLSearchParams(params)}`)
-
     return `${url}?${new URLSearchParams(params)}`
   }
   const fetcher = (url) => fetch(url, {headers: {Authorization: token}}).then(async data=> await data.json())
-  const { data, error, isLoading } = useSWR(token ? buildURL() : null, fetcher)
+  const { data, error, isLoading } = useSWR(token && invoice ? buildURL() : null, fetcher)
   const [user, setUser] = useState(null)
   const [task, setTask] = useState({
     "data": { // Ini data activitynya
@@ -208,7 +242,7 @@ function StatistikTask(){
   }
 
   function openTaskDialog(date) {
-    if (!activePackage) return
+    if (!ranges) return
     setForbidden(false)
     setOpen(true)
     setSelectedDate(date)
@@ -298,8 +332,7 @@ function StatistikTask(){
       query.date_start = format(initialRange.from,'yyyy-MM-dd'),
       query.date_end = format(initialRange.to,'yyyy-MM-dd')
     }
-    console.log('Testing',  query)
-    router.push('/statistik-detail?' + new URLSearchParams(query))
+    router.push(`/${params.slug}/statistik-detail?${new URLSearchParams(query)}`)
     // setFilterDate(date)
 
   }, [filterDate])
@@ -316,7 +349,7 @@ function StatistikTask(){
 
   return <>
     <div className="bg-white py-3 pr-4 flex items-center sticky top-0 border-b gap-4 z-10">
-      <Link href={`/statistik?${search.get('user_id')? `user_id=${search.get('user_id')}` : ''}`}>
+      <Link href={`/${params.slug}/statistik${search.get('user_id')? `?user_id=${search.get('user_id')}` : ''}`}>
         <Button variant="ghost"><ArrowLeft /></Button>
       </Link>
       <h2 className="font-bold text-lg flex-1">Detail</h2>
@@ -372,9 +405,9 @@ function StatistikTask(){
                 defaultMonth={initialRange.from}
                 disableNavigation
                 disabled={date=>{
-                  if (!activePackage) return false
-                  if (date < eventDate.start) return true
-                  return !isWithinInterval(date, activePackage.ranges) || date > today
+                  if (!ranges) return false
+                  if (date < ranges.start) return true
+                  return !isWithinInterval(date, ranges) || date > today
                 }}
               />
 
@@ -457,8 +490,8 @@ function StatistikTask(){
           mode="range"
           defaultMonth={initialRange.from}
           disabled={(date) => {
-            if (!activePackage) return false
-            return !isWithinInterval(date, activePackage.ranges) || date > today
+            if (!ranges) return false
+            return !isWithinInterval(date, ranges) || date > today
 
           }}
           initialFocus
@@ -474,8 +507,8 @@ function StatistikTask(){
   </>
 }
 
-export default function StatistikDetail(){
+export default function StatistikDetail({ params }){
   return <Suspense>
-    <StatistikTask />
+    <StatistikTask params={params} />
   </Suspense>
 }
