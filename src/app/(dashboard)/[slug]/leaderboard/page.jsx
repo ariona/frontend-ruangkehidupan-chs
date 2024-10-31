@@ -2,7 +2,7 @@
 import {Suspense, useEffect, useState} from 'react'
 import { Input } from "@/components/ui/input"
 import { useSession, user } from "@/context/session-context"
-import { ChevronRight } from "lucide-react"
+import { ArrowLeft, ChevronRight, RefreshCw } from "lucide-react"
 import Link from "next/link"
 import useSWRInfinite from 'swr/infinite'
 import sha256 from 'crypto-js/sha256'
@@ -29,41 +29,43 @@ import {
 import { Calendar } from '@/components/ui/calendar-full'
 import { Lock } from 'lucide-react'
 
-function Leaderboard (props) {
-  const {token, user, eventDate} = useSession()
+function Leaderboard ({ params }) {
+  const {token, user} = useSession()
   const [query, setQuery] = useState('')
   const search = useSearchParams()
   const initialRange= {
-    from: search.get('date_start') ?? eventDate.start,
-    to: search.get('date_end') ?? eventDate.end
+    from: search.get('date_start') ?? '2022-01-01',
+    to: search.get('date_end') ?? format(new Date(),'yyyy-MM-dd')
   };
 
   const [picker, setPicker]  = useState(false)
 
   const [date, setDate] = useState(initialRange)
   const [filterDate, setFilterDate] = useState(initialRange)
+
+
   const fetcher = (url) => fetch(url,{headers:{Authorization: token}}).then(data=>data.json()).then(r=>r.data)
 
   const getKey = (pageIndex, previousPageData) => {
     if (previousPageData && !previousPageData.pagination.links.next) return null // reached the end
 
-    const url = `${process.env.NEXT_PUBLIC_ENDPOINT}/chs/leaderboard`
-    const params = {
+    const url = `${process.env.NEXT_PUBLIC_ENDPOINT}/chs/leaderboard/${params.slug}`
+    const sparams = {
     }
     if (filterDate) {
-      params.date_start = format(filterDate.from,'yyyy-MM-dd'),
-      params.date_end = format(filterDate.to,'yyyy-MM-dd')
+      sparams.date_start = format(filterDate.from,'yyyy-MM-dd'),
+      sparams.date_end = format(filterDate.to,'yyyy-MM-dd')
     } else {
-      params.date_start = format(initialRange.from,'yyyy-MM-dd'),
-      params.date_end = format(initialRange.to,'yyyy-MM-dd')
+      sparams.date_start = format(initialRange.from,'yyyy-MM-dd'),
+      sparams.date_end = format(initialRange.to,'yyyy-MM-dd')
     }
 
     // console.log(`${url}?${new URLSearchParams(params)}`)
 
-    if (pageIndex === 0) return `${url}?${query ? `&s=${query}` : ''}&${new URLSearchParams(params)}`
-    return `${previousPageData.pagination.links.next}${query ? `&s=${query}` : ''}&${new URLSearchParams(params)}`
+    if (pageIndex === 0) return `${url}?${query ? `&s=${query}` : ''}&${new URLSearchParams(sparams)}`
+    return `${previousPageData.pagination.links.next}${query ? `&s=${query}` : ''}&${new URLSearchParams(sparams)}`
   }
-  const { data, size, setSize } = useSWRInfinite(token && (user && user.role == 'admin') ? getKey : null, fetcher)
+  const { data, size, setSize, isLoading } = useSWRInfinite(token && (user && user.role == 'admin') ? getKey : null, fetcher)
   const isEmpty = data && data[0].data.length == 0
   const isReachingEnd = isEmpty || (data && data[data.length - 1].pagination.links.next === null)
 
@@ -82,6 +84,15 @@ function Leaderboard (props) {
 
   }, [user])
 
+  const Loader = () => <div className="flex-1 flex items-center justify-center">
+    <div className="flex flex-col items-center justify-center">
+      <RefreshCw className="animate-spin text-slate-500" size={36} strokeWidth={1} />
+      <div className="mt-2">Memuat data</div>
+    </div>
+  </div>
+
+  if (!token) return <Loader/>
+
   if (user && user.role != 'admin') return <div className="flex-1 bg-white p-8 flex flex-col items-center justify-center text-center z-10">
     <Lock size={48} strokeWidth={1} className='mb-4 text-red-500' />
     <h2 className="font-bold text-xl">Anda tidak memiliki akses</h2>
@@ -97,9 +108,7 @@ function Leaderboard (props) {
   return <>
     <div className="bg-white p-4 flex flex-col items-start sticky top-0 border-b z-10">
       <div className="flex items-center gap-4 mb-4">
-        <a href="https://www.ruangkehidupan.id/event/perjalanan-90-hari">
-          <img src="/logo-chs.png" alt="Perjalanan 90 Hari" className='h-[72px] mx-auto' />
-        </a>
+        <Link href={'/'} className="flex items-center gap-2 font-bold text-lg"><ArrowLeft /></Link>
         <div className="flex-1">
           <h2 className="font-bold text-xl">Leaderboard</h2>
           <div className="text-slate-500 text-sm">Papan peringkat peserta Perjalanan 90 Hari</div>
@@ -131,7 +140,7 @@ function Leaderboard (props) {
     </div>
     {
       data && data.map((page, pageIndex)=>page.data.map((item, index)=>(
-        <Link href={`/statistik?user_id=${item.user.id}`} key={item.user.id}>
+        <Link href={`/${params.slug}/statistik?user_id=${item.user.id}`} key={item.user.id}>
           <div className="flex justify-between pr-4 py-3 items-center border-b gap-4 bg-white cursor-pointer group">
             <div className="transition self-stretch w-1.5 -my-3 bg-transparent group-hover:bg-yellow-500"></div>
             <div className="w-6 text-right italic flex-shrink-0">
@@ -171,7 +180,11 @@ function Leaderboard (props) {
     }
 
     {
-      !isReachingEnd && <div className="p-4">
+      isLoading && <div className="h-[72px] animate-pulse bg-slate-200 w-full"></div>
+    }
+
+    {
+      !isReachingEnd && !isLoading && <div className="p-4">
         <Button variant="outline" className="w-full" onClick={() => setSize(size + 1)}>Muat lebih banyak</Button>
       </div>
     }
@@ -218,8 +231,8 @@ function Leaderboard (props) {
   </>
 }
 
-export default function LeaderboardPage() {
+export default function LeaderboardPage({ params }) {
   return <Suspense>
-    <Leaderboard />
+    <Leaderboard params={params} />
   </Suspense>
 }

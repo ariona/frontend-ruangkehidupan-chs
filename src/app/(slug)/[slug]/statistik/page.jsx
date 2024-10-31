@@ -53,14 +53,28 @@ export default function StatistikPage({ params }) {
 
   useEffect(()=>{
     if (!sessionUser || !token) return
+    if (!search.get('code') && !search.get('user_id')) return router.push('/')
 
-    getInvoice()
+    if (search.get('user_id') && !search.get('date_start')) {
+      const init = {
+        from: '2022-01-01',
+        to: format(new Date(),'yyyy-MM-dd')
+      }
+      setRanges(init)
+      setDate(init)
+      setFilterDate(init)
+    }
+
+    if (search.get('code')) {
+      getInvoice()
+    }
+    
 
   },[sessionUser, token])
 
   async function getInvoice() {
     try {
-      const request = await fetch(process.env.NEXT_PUBLIC_ENDPOINT + `/user/ticket/${params.slug}`, {
+      const request = await fetch(process.env.NEXT_PUBLIC_ENDPOINT + `/user/ticket/${search.get('code')}`, {
         headers: {
           'Authorization': token
         }
@@ -88,7 +102,7 @@ export default function StatistikPage({ params }) {
   }
 
   const buildURL = () =>{
-    const url = process.env.NEXT_PUBLIC_ENDPOINT + `/chs/statistik/${invoice.event.slug}`
+    const url = process.env.NEXT_PUBLIC_ENDPOINT + `/chs/statistik${params.slug ? `/${params.slug}` : ''}`
     const sparams = {
     }
 
@@ -109,7 +123,7 @@ export default function StatistikPage({ params }) {
     return `${url}?${new URLSearchParams(sparams)}`
   }
   const fetcher = (url) => fetch(url,{headers: {Authorization: token}}).then(async data=> await data.json())
-  const { data, error, isLoading } = useSWR(token && invoice ? buildURL() : null, fetcher)
+  const { data, error, isLoading } = useSWR(token ? buildURL() : null, fetcher)
   const start = startOfMonth(new Date())
   const end = endOfMonth(new Date())
   const dates = eachDayOfInterval({start,end})
@@ -125,6 +139,10 @@ export default function StatistikPage({ params }) {
 
   useEffect(()=>{
     const query = {}
+
+    if (search.get('code')) {
+      query.code = search.get('code')
+    }
 
     if (search.get('user_id')) {
       query.user_id = search.get('user_id')
@@ -152,17 +170,31 @@ export default function StatistikPage({ params }) {
           <View style={{flexDirection: 'row', alignItems: 'center', marginBottom: 20}}>
             <Image
               style={{width: 100}}
-              src="/logo-chs.png"
+              src="/logo.png"
             />
             <View style={{paddingHorizontal: 20, flexGrow: 1}}>
               <Text style={{fontWeight:700, fontFamily: 'Rubik'}}>{user ? user.name : sessionUser.name}</Text>
               <Text style={{fontSize: 14, fontWeight: '100',color: '#777', fontFamily: 'Rubik', fontWeight: 500}}>{user? user.email : sessionUser.email} – {user ? user.phone : sessionUser.phone}</Text>
             </View>
           </View>
+
+          {
+            invoice && <View style={{flexGrow: 1}}>
+            <Text style={{fontSize: 12, color: '#555', marginBottom: 4}}>Event</Text>
+            <Text style={{fontFamily: 'Rubik', fontWeight: 500}}>{invoice.event.name}</Text>
+          </View>
+          }
           <View style={{flexDirection: 'row', alignItems:'center', borderTopWidth: 1, borderBottomWidth: 1, paddingVertical: 14}}>
             <View style={{flexGrow: 1}}>
               <Text style={{fontSize: 12, color: '#555', marginBottom: 4}}>Score card Periode</Text>
-              <Text style={{fontFamily: 'Rubik', fontWeight: 500}}>{format(filterDate.from, 'EEEE, dd MMM yyyy', {locale: id})} – {format(filterDate.to, 'EEEE, dd MMM yyyy', {locale: id})}</Text>
+              <Text style={{fontFamily: 'Rubik', fontWeight: 500}}>
+                {
+                  filterDate.from && filterDate.to
+                  ? <>{format(filterDate.from, 'EEEE, dd MMM yyyy', {locale: id})} – {format(filterDate.to, 'EEEE, dd MMM yyyy', {locale: id})}</>
+                  : 'Semua periode'
+                }
+                
+              </Text>
             </View>
             <View>
               <Text style={{
@@ -248,9 +280,6 @@ export default function StatistikPage({ params }) {
     })
   }
 
-  console.log({ date, filterDate })
-
-
   const Loader = () => <div className="flex-1 flex items-center justify-center">
     <div className="flex flex-col items-center justify-center">
       <RefreshCw className="animate-spin text-slate-500" size={36} strokeWidth={1} />
@@ -258,14 +287,17 @@ export default function StatistikPage({ params }) {
     </div>
   </div>
 
-  if (!invoice) return <Loader/>
+  if (!ranges) return <Loader/>
 
   return <>
    <div className="bg-white py-4 px-4 lg:sticky top-0 border-b z-10">
-    <div className="flex items-center pb-4">
+    {
+      invoice && <div className="flex items-center pb-4">
       <Link href={'/'} className="flex items-center gap-2 font-bold text-lg"><ArrowLeft /> {invoice?.event?.name}</Link>
     </div>
+    }
     <div className="flex items-center">
+      {!invoice && <Link href={'/'} className="flex items-center gap-2 font-bold text-lg"><ArrowLeft /></Link>}
       <h2 className="font-bold text-xl pl-4 flex-1">Statistik</h2>
       <div className="relative flex gap-2">
         <Button
@@ -286,7 +318,7 @@ export default function StatistikPage({ params }) {
         {
           (user || sessionUser) && (
             <Button asChild variant="outline">
-              <PDFDownloadLink document={<Report />} fileName={`scorecard-${user ? user.name : sessionUser.name}-${format(filterDate.from, "dd MM yy")}–${format(filterDate.to, "dd MMM yy")}.pdf`}>
+              <PDFDownloadLink document={<Report />} fileName={`scorecard-${user ? user.name : sessionUser.name}-${filterDate && filterDate.to && filterDate.from ? `${format(filterDate.from, "dd MM yy")}–${format(filterDate.to, "dd MMM yy")}` : ''}.pdf`}>
                 {({ blob, url, loading, error }) =>
                   loading ? <RefreshCw size={16} className='animate-spin' /> : <Download size={16} />
                 }
@@ -350,7 +382,7 @@ export default function StatistikPage({ params }) {
                 tasks.map(task=>{
                   return (
                     <div className='bg-white border-b last:border-b-0' key={task.id} >
-                      <Link href={`/${params.slug}/statistik-detail?id=${task.id}${search.get('user_id') ? `&user_id=${search.get('user_id')}` : ''}&${new URLSearchParams({date_start:format(filterDate.from,'yyyy-MM-dd'), date_end: format(filterDate.to,'yyyy-MM-dd')})}`}>
+                      <Link href={`/${params.slug}/statistik-detail?id=${task.id}${search.get('code') ? `&code=${search.get('code')}` : ''}${search.get('user_id') ? `&user_id=${search.get('user_id')}` : ''}&${new URLSearchParams({date_start:format(filterDate.from,'yyyy-MM-dd'), date_end: format(filterDate.to,'yyyy-MM-dd')})}`}>
                         <div className="flex gap-2 items-center p-4 hover:bg-slate-50">
                           <div className="flex-1">
                             <h2 className="font-bold">{task.title}</h2>

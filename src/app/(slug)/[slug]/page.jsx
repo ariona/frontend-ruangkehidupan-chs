@@ -19,9 +19,11 @@ import Link from 'next/link'
 import Cookies from 'js-cookie'
 import {useSession} from '@/context/session-context'
 import Head from 'next/head';
+import { useSearchParams, useRouter } from 'next/navigation'
 
 export default function DetailEvent ({ params }) {
   const today = new Date()
+  const router  = useRouter()
   const [selected, setSelected] = useState(new Date)
   const [datePicker, setDatePicker] = useState(false)
 
@@ -33,19 +35,21 @@ export default function DetailEvent ({ params }) {
   const [isWithinActivePackage,setIsWithinActivePackage] = useState(false)
 
   //event
+  const search = useSearchParams()
   const [invoice, setInvoice] = useState(null)
-  const [isBeforeEvent, setIsBeforeEvent] = useState(false)
-  const [isAfterEvent, setIsAfterEvent] = useState(false)
+  // const [isBeforeEvent, setIsBeforeEvent] = useState(false)
+  // const [isAfterEvent, setIsAfterEvent] = useState(false)
 
   useEffect(()=>{
     if (!user || !token) return
+    if (!search.get('code')) return router.push('/')
 
     getInvoice()
   },[user, token])
 
   async function getInvoice() {
     try {
-      const request = await fetch(process.env.NEXT_PUBLIC_ENDPOINT + `/user/ticket/${params.slug}`, {
+      const request = await fetch(process.env.NEXT_PUBLIC_ENDPOINT + `/user/ticket/${search.get('code')}`, {
         headers: {
           'Authorization': token
         }
@@ -70,8 +74,8 @@ export default function DetailEvent ({ params }) {
 
   useEffect(() => {
     if (!ranges) return
-    setIsBeforeEvent(today < ranges.start)
-    setIsAfterEvent(today > ranges.end)
+    // setIsBeforeEvent(today < new Date(invoice.event.event_at))
+    // setIsAfterEvent(today > new Date(invoice.event.event_at))
 
     getActivity()
 
@@ -84,7 +88,7 @@ export default function DetailEvent ({ params }) {
     try {
       if (!invoice || !isWithinInterval(selected, ranges)) return setExpired(true)
 
-      const request = await fetch(process.env.NEXT_PUBLIC_ENDPOINT + `/chs/activity/${invoice.event.slug}?date=${format(selected, 'yyyy-MM-dd')}`, {
+      const request = await fetch(process.env.NEXT_PUBLIC_ENDPOINT + `/chs/activity/${params.slug}?date=${format(selected, 'yyyy-MM-dd')}`, {
         headers: {
           'Authorization': token
         }
@@ -208,27 +212,19 @@ export default function DetailEvent ({ params }) {
           <h2 className="text-xl font-[500] tracking-tight mb-2">
             {
               invoice
-                ? isBeforeEvent
-                  ? "Event belum dimulai"
-                  : isAfterEvent
-                    ? "Event telah berakhir"
-                    : !isWithinActivePackage
-                      ? "Paket anda telah selesai"
-                      : "Terjadi kesalahan"
+                ? !isWithinActivePackage
+                  ? "Paket anda telah selesai"
+                  : "Terjadi kesalahan"
                 : 'Tidak ada pake aktif'
             }
           </h2>
           {
             ranges
-              ? isBeforeEvent
-                ? <p><em>Event Insya Allah</em> akan dimulai pada hari {format(eventDate.start, 'EEEE, d MMMM yyyy', {locale: id}).replace('Minggu', 'Ahad')}</p>
-                : isAfterEvent
-                  ? <p>Alhamdulillah Event Perjalanan 90 Hari Jadi Lebih Baik telah usai. Nantikan event lainnya di RuangKehidupan.id</p>
-                  : !isWithinActivePackage
-                    ? <p>a</p>
-                    : <p>Terjadi kesalahan pada sistem, silahkan hubungi Admin</p>
+              ? !isWithinActivePackage
+                ? <p>Masa aktif Paket Ceklis Anda tidak berlaku untuk saat ini, Paket anda berlaku mulai {format(ranges.start, 'EEEE, d MMMM yyyy',{locale: id})} – {format(ranges.end, 'EEEE, d MMMM yyyy',{locale: id})}</p>
+                : <p>Terjadi kesalahan pada sistem, silahkan hubungi Admin</p>
               : <>
-                  <p>Anda belum membeli event perjalanan 90 hari menjadi baik</p>
+                  <p>Anda belum membeli event {invoice?.event?.name}</p>
                   <div className="mt-4">
                     <Button asChild>
                       <Link href="https://www.ruangkehidupan.id/event/perjalanan-90-hari">Ikuti Event</Link>

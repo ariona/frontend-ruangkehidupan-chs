@@ -33,8 +33,6 @@ function LoginComponent(){
 
       if (!responseJson.status) throw responseJson.message
 
-      console.log(responseJson)
-
       const options = {}
       if (process.env.NODE_ENV != 'development') {
         options.domain = process.env.NEXT_PUBLIC_COOKIES_DOMAIN
@@ -55,14 +53,12 @@ function LoginComponent(){
     } finally {
       setLoading(false)
     }
-
-
   }
 
   return <div className="absolute inset-0 flex flex-col">
     <div className="flex-1 flex flex-col items-center justify-center">
       <form onSubmit={onSubmit} className="p-8 w-full">
-        <img src="/logo-chs.png" className="h-[100px] mx-auto mb-12" />
+        <img src="/logo.png" className="max-w-[200px] mx-auto mb-12" />
 
         {
           error && <div className="border border-red-300 bg-red-50 py-2 px-4 text-sm rounded-md mb-4 text-center font-[500]">{JSON.stringify(error)}</div>

@@ -7,9 +7,9 @@ import { usePathname } from "next/navigation";
 export default function BottomNav() {
   const pathname = usePathname()
 
-  return <div className="sticky bottom-0 bg-white py-2 px-4 flex border-t z-50">
-    <Link href="/">
-      <img src="/logo-chs.png" alt="Perjalanan 90 Hari" className='h-[72px] max-w-[200px] -mt-8' />
+  return <div className="sticky bottom-0 bg-white py-2 px-4 flex border-t z-50 items-center">
+    <Link href="/" className="mr-6">
+      <img src="/logo.png" alt="Perjalanan 90 Hari" className='max-w-[140px]' />
     </Link>
     {/* <Link href="/" className={`z-[1] relative flex-1 flex flex-col items-center justify-center ${pathname == '/' ? 'text-black': 'text-slate-500'}`}>
       {

@@ -113,7 +113,7 @@ export default function CHS () {
 
   return <>
     {/* <header className="p-4 pb-0 bg-white">
-      <img src="/logo-chs.png" alt="Perjalanan 90 Hari" className='h-[72px] mx-auto' />
+      <img src="/logo.png" alt="Perjalanan 90 Hari" className='h-[72px] mx-auto' />
     </header> */}
     <div className="border-b p-4 bg-white sticky top-0 z-10">
       <div className="flex items-center pb-4">

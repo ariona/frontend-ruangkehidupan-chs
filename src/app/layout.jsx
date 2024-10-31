@@ -5,8 +5,8 @@ import BottomNav from "@/components/bottom-nav";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata = {
-  title: "Perjalanan 90 Hari – Ruangkehidupan.id",
-  description: "Catatan Harian Event Perjalan 90 Hari menjadi lebih baik by RuangKehidupan.id",
+  title: "Catatan Harian – Ruangkehidupan.id",
+  description: "Catatan Harian menjadi lebih baik by RuangKehidupan.id",
 };
 
 export default function RootLayout({ children }) {

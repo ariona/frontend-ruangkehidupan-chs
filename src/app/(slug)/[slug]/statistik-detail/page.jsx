@@ -50,14 +50,17 @@ function StatistikTask({ params }){
 
   useEffect(()=>{
     if (!sessionUser || !token) return
+    if (!search.get('code')) return router.push('/')
 
-    getInvoice()
+    if (search.get('code')) {
+      getInvoice()
+    }
 
   },[sessionUser, token])
 
   async function getInvoice() {
     try {
-      const request = await fetch(process.env.NEXT_PUBLIC_ENDPOINT + `/user/ticket/${params.slug}`, {
+      const request = await fetch(process.env.NEXT_PUBLIC_ENDPOINT + `/user/ticket/${search.get('code')}`, {
         headers: {
           'Authorization': token
         }
@@ -99,7 +102,7 @@ function StatistikTask({ params }){
     return `${url}?${new URLSearchParams(params)}`
   }
   const fetcher = (url) => fetch(url, {headers: {Authorization: token}}).then(async data=> await data.json())
-  const { data, error, isLoading } = useSWR(token && invoice ? buildURL() : null, fetcher)
+  const { data, isLoading } = useSWR(token ? buildURL() : null, fetcher)
   const [user, setUser] = useState(null)
   const [task, setTask] = useState({
     "data": { // Ini data activitynya
@@ -349,7 +352,7 @@ function StatistikTask({ params }){
 
   return <>
     <div className="bg-white py-3 pr-4 flex items-center sticky top-0 border-b gap-4 z-10">
-      <Link href={`/${params.slug}/statistik${search.get('user_id')? `?user_id=${search.get('user_id')}` : ''}`}>
+      <Link href={`/${params.slug}/statistik${search.get('code') ? `?code=${search.get('code')}` : ''}${search.get('user_id')? `${search.get('code') ? '&' : '?'}user_id=${search.get('user_id')}` : ''}`}>
         <Button variant="ghost"><ArrowLeft /></Button>
       </Link>
       <h2 className="font-bold text-lg flex-1">Detail</h2>
