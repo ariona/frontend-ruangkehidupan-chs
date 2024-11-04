@@ -84,16 +84,25 @@ export default function StatistikPage({ params }) {
 
       // get date start & date end
       const pricing = response?.data?.event?.pricing?.variants?.find(variant => variant?.value === response?.data?.amount);
-      if (pricing) {
-        const init= {
-          from: search.get('date_start') ?? pricing.date_start,
-          to: search.get('date_end') ?? pricing.date_end
-        };
-      
-        setRanges(init)
-        setDate(init)
-        setFilterDate(init)
+      let init = null
+
+      if (pricing ) {
+        if (pricing.date_start) {
+          init = {
+            from: search.get('date_start') ?? pricing.date_start,
+            to: search.get('date_end') ?? pricing.date_end
+          }
+        } else {
+          init = {
+            from: '2022-01-01',
+            to: format(new Date(),'yyyy-MM-dd')
+          }
+        }
       }
+
+      setRanges(init)
+      setDate(init)
+      setFilterDate(init)
 
 
     } catch (err) {

@@ -59,11 +59,17 @@ export default function DetailEvent ({ params }) {
 
       // get date start & date end
       const pricing = response?.data?.event?.pricing?.variants?.find(variant => variant?.value === response?.data?.amount);
-      if (pricing) {
+
+      if (pricing && pricing.date_start) {
         setRanges({
           start: new Date(pricing.date_start),
           end: new Date(pricing.date_end)
         })
+      }
+
+      if (!pricing?.date_start) {
+        setExpired(true)
+        setIsWithinActivePackage(true)
       }
 
 
@@ -82,7 +88,7 @@ export default function DetailEvent ({ params }) {
   }, [ranges, selected])
 
   async function getActivity() {
-     
+
     setIsWithinActivePackage(isWithinInterval(today, ranges))
 
     try {
@@ -117,7 +123,7 @@ export default function DetailEvent ({ params }) {
         method: 'post',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': Cookies.get('token')
+          'Authorization': token
         },
         body: JSON.stringify({
           date: format(selected, 'yyyy-MM-dd'),
@@ -142,7 +148,7 @@ export default function DetailEvent ({ params }) {
   if (!invoice) return <Loader/>
 
   return <>
-    <Head>
+     <Head>
       <title>{invoice?.event?.name} - Daftar Ceklis</title>
     </Head>
     <div className="border-b p-4 bg-white sticky top-0 z-10">
@@ -207,7 +213,7 @@ export default function DetailEvent ({ params }) {
     </div>
 
     {
-      (expired) && <div className='fixed inset-0 z-20 bg-white bg-opacity-75 grid place-items-center backdrop-blur-lg'>
+      (expired) && <div className='fixed inset-0 z-[200] bg-white bg-opacity-75 grid place-items-center backdrop-blur-lg'>
         <div className="bg-white w-[360px] shadow-lg rounded-xl p-8 text-center">
           <h2 className="text-xl font-[500] tracking-tight mb-2">
             {
@@ -227,7 +233,7 @@ export default function DetailEvent ({ params }) {
                   <p>Anda belum membeli event {invoice?.event?.name}</p>
                   <div className="mt-4">
                     <Button asChild>
-                      <Link href="https://www.ruangkehidupan.id/event/perjalanan-90-hari">Ikuti Event</Link>
+                      <Link href={`https://www.ruangkehidupan.id/event/${invoice?.event?.slug}`}>Ikuti Event</Link>
                     </Button>
                   </div>
                 </>
