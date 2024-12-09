@@ -219,7 +219,7 @@ export default function DetailEvent ({ params }) {
             {
               invoice
                 ? !isWithinActivePackage
-                  ? "Paket anda telah selesai"
+                  ? "Paket anda tidak berlaku"
                   : "Terjadi kesalahan"
                 : 'Tidak ada pake aktif'
             }
