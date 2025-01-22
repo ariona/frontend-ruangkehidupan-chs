@@ -58,7 +58,13 @@ export default function DetailEvent ({ params }) {
       setInvoice(response.data)
 
       // get date start & date end
-      const pricing = response?.data?.event?.pricing?.variants?.find(variant => variant?.value === response?.data?.amount);
+      let pricing = response?.data?.event?.pricing?.variants?.find(variant => variant?.value === response?.data?.amount);
+
+      // TODO: Case transaction amount not included in pricing variants
+      if (response.data.event.id == 137) {
+        pricing = response.data.event.pricing.variants[0]
+      }
+
 
       if (pricing && pricing.date_start) {
         setRanges({
