@@ -28,6 +28,9 @@ import {
 } from "@/components/ui/drawer"
 import { Calendar } from '@/components/ui/calendar-full'
 import { Lock } from 'lucide-react'
+import { DateRange } from 'react-date-range'
+import 'react-date-range/dist/styles.css'
+import 'react-date-range/dist/theme/default.css'
 
 function Leaderboard ({ params }) {
   const {token, user} = useSession()
@@ -43,6 +46,15 @@ function Leaderboard ({ params }) {
   const [date, setDate] = useState(initialRange)
   const [filterDate, setFilterDate] = useState(initialRange)
 
+  const [selectionRange, setSelectionRange] = useState([
+    {
+      startDate: new Date(initialRange.from),
+      endDate: new Date(initialRange.to),
+      key: 'selection'
+    }
+  ]);
+  
+  const [focusChanged, setFocusChanged] = useState([false, false]);
 
   const fetcher = (url) => fetch(url,{headers:{Authorization: token}}).then(data=>data.json()).then(r=>r.data)
 
@@ -71,11 +83,11 @@ function Leaderboard ({ params }) {
 
   function onChangeDate(e) {
     setPicker(false)
-
+    
     setFilterDate({
-      from: date.from,
-      to: date?.to ?? date.from
-    })
+      from: selectionRange[0].startDate,
+      to: selectionRange[0].endDate
+    });
   }
 
   useEffect(()=>{
@@ -209,25 +221,32 @@ function Leaderboard ({ params }) {
               <div className="text-lg font-bold mb-2">Filter Tanggal</div>
             </div>
           </DrawerTitle>
-          {/* <DrawerDescription className="mb-8">
-            {task.info}
-          </DrawerDescription> */}
         </DrawerHeader>
-        <Calendar
-          selected={date}
-          onSelect={setDate}
-          mode="range"
-          defaultMonth={initialRange.from}
-          initialFocus
-          className="w-full"
+        
+        <DateRange
+          editableDateInputs={false}
+          moveRangeOnFirstSelection={false}
+          ranges={selectionRange}
+          onChange={item => {
+            setSelectionRange([item.selection]);
+            setDate({
+              from: item.selection.startDate,
+              to: item.selection.endDate
+            });
+          }}
+          onRangeFocusChange={setFocusChanged}
+          months={2}
+          direction="horizontal"
+          className="w-full p-4"
         />
+        
         <DrawerFooter className="pt-2 flex flex-col gap-2">
           <DrawerClose asChild>
             <Button onClick={onChangeDate} className="w-full">Filter Tanggal</Button>
           </DrawerClose>
         </DrawerFooter>
       </DrawerContent>
-  </Drawer>
+    </Drawer>
   </>
 }
 
