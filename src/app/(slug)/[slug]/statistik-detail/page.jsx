@@ -26,21 +26,34 @@ import { format, isWithinInterval } from "date-fns"
 import UserSummary from "@/components/user-summary"
 import { RefreshCw } from "lucide-react"
 import { CalendarIcon } from "lucide-react"
+import { DateRange } from 'react-date-range';
+import 'react-date-range/dist/styles.css';
+import 'react-date-range/dist/theme/default.css';
 
 function StatistikTask({ params }){
   const {token, user: sessionUser} = useSession()
   const router = useRouter()
   const search = useSearchParams()
   const initialRange= {
-    from: search.get('date_start') ?? (new Date()).setDate(1),
-    to: search.get('date_end') ?? lastDayOfMonth(new Date)
+    from: search.get('date_start') ?? '2022-01-01',
+    to: search.get('date_end') ?? format(new Date(),'yyyy-MM-dd')
   };
 
-  const [picker, setPicker]  = useState(false)
-
-  const [ranges, setRanges] = useState(null)
+  const [picker, setPicker] = useState(false)
   const [date, setDate] = useState(initialRange)
   const [filterDate, setFilterDate] = useState(initialRange)
+
+  const [selectionRange, setSelectionRange] = useState([
+    {
+      startDate: new Date(initialRange.from),
+      endDate: new Date(initialRange.to),
+      key: 'selection'
+    }
+  ]);
+
+  const [focusChanged, setFocusChanged] = useState([false, false]);
+
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const today = new Date()
   const taskId = search.get('id')
@@ -317,12 +330,27 @@ function StatistikTask({ params }){
 
   function onChangeDate(e) {
     setPicker(false)
-
+    
+    const startDate = format(selectionRange[0].startDate, 'yyyy-MM-dd')
+    const endDate = format(selectionRange[0].endDate, 'yyyy-MM-dd')
+    
     setFilterDate({
-      from: date.from,
-      to: date?.to ?? date.from
-    })
-
+      from: selectionRange[0].startDate,
+      to: selectionRange[0].endDate
+    });
+    
+    const searchParams = new URLSearchParams(window.location.search)
+    searchParams.set('date_start', startDate)
+    searchParams.set('date_end', endDate)
+    
+    // Keep all existing query parameters
+    for (const [key, value] of search.entries()) {
+      if (key !== 'date_start' && key !== 'date_end') {
+        searchParams.set(key, value);
+      }
+    }
+    
+    router.replace(`/${params.slug}/statistik-detail?${searchParams.toString()}`)
   }
 
   useEffect(()=>{
@@ -483,23 +511,25 @@ function StatistikTask({ params }){
               <div className="text-lg font-bold mb-2">Filter Tanggal</div>
             </div>
           </DrawerTitle>
-          {/* <DrawerDescription className="mb-8">
-            {task.info}
-          </DrawerDescription> */}
         </DrawerHeader>
-        <Calendar
-          selected={date}
-          onSelect={setDate}
-          mode="range"
-          defaultMonth={initialRange.from}
-          disabled={(date) => {
-            if (!ranges) return false
-            return !isWithinInterval(date, ranges) || date > today
-
+        
+        <DateRange
+          editableDateInputs={false}
+          moveRangeOnFirstSelection={false}
+          ranges={selectionRange}
+          onChange={item => {
+            setSelectionRange([item.selection]);
+            setDate({
+              from: item.selection.startDate,
+              to: item.selection.endDate
+            });
           }}
-          initialFocus
-          className="w-full"
+          onRangeFocusChange={setFocusChanged}
+          months={2}
+          direction="horizontal"
+          className="w-full p-4"
         />
+        
         <DrawerFooter className="pt-2 flex flex-col gap-2">
           <DrawerClose asChild>
             <Button onClick={onChangeDate} className="w-full">Filter Tanggal</Button>
