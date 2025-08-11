@@ -28,7 +28,7 @@ export default function HomeMember () {
   };
   const { data: events, size, setSize, isLoading } = useSWRInfinite(token ? getKey : null, fetcher)
   const isEmpty = !isLoading && events && events[0]?.data?.length == 0
-  const isReachingEnd = isEmpty || (events && events[events.length - 1]?.pagination.links.next === null)
+  const isReachingEnd = isEmpty || (events && events[events.length - 1]?.pagination?.links?.next === null)
 
   return <>
     {
@@ -49,7 +49,7 @@ export default function HomeMember () {
       : !isEmpty
         ? <>
           {
-            events && events.map(page=>page.data.map(item=>( <div className="bg-white dark:bg-slate-800 dark:border-slate-700 rounded-lg border items-start flex relative mb-4 gap-4 p-4" key={item.id}>
+            events && events.map(page=>page?.map(item=>( <div className="bg-white dark:bg-slate-800 dark:border-slate-700 rounded-lg border items-start flex relative mb-4 gap-4 p-4" key={item.id}>
               <div className="w-[100px]">
                 <img src={item.event.cover + "?w=250"} alt="" width="250" className="rounded-md w-full aspect-[4/5] object-cover" />
               </div>
