@@ -33,11 +33,11 @@ function LoginComponent(){
 
       if (!responseJson.status) throw responseJson.message
 
-      const options = {}
-      if (process.env.NODE_ENV != 'development') {
-        options.domain = process.env.NEXT_PUBLIC_COOKIES_DOMAIN
+      const options = {
+        expires:  30,
+        domain: process.env.NEXT_PUBLIC_COOKIES_DOMAIN
       }
-
+      
       Cookies.set('token', `${responseJson.data.token_type} ${responseJson.data.access_token}`, options)
       localStorage.setItem('user', JSON.stringify(responseJson.data.user))
 
