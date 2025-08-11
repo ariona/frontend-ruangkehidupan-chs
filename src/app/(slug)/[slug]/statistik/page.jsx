@@ -27,6 +27,9 @@ import {
 import { AgCharts } from "ag-charts-react";
 import { Download } from 'lucide-react'
 import dynamic from "next/dynamic";
+import { DateRange } from 'react-date-range';
+import 'react-date-range/dist/styles.css';
+import 'react-date-range/dist/theme/default.css';
 
 const PDFDownloadLink = dynamic(
   () => import("@react-pdf/renderer").then((mod) => mod. PDFDownloadLink),
@@ -51,9 +54,30 @@ export default function StatistikPage({ params }) {
   //event
   const [invoice, setInvoice] = useState(null)
 
+  // Add selectionRange state
+  const [selectionRange, setSelectionRange] = useState([
+    {
+      startDate: new Date(ranges?.from || '2022-01-01'),
+      endDate: new Date(ranges?.to || format(new Date(),'yyyy-MM-dd')),
+      key: 'selection'
+    }
+  ]);
+  
+  // Add focusChanged state
+  const [focusChanged, setFocusChanged] = useState([false, false]);
+  
+  // Add a helper function to check if user has required role
+  const hasAccess = (user) => {
+    return user && (user.role === 'admin' || user.role === 'eo');
+  }
+  
   useEffect(()=>{
     if (!sessionUser || !token) return
-    if (!search.get('code') && !search.get('user_id')) return router.push('/')
+    // if (!search.get('code') && !search.get('user_id')) return router.push('/')
+    // Check if user has access (admin or eo role)
+    if (!search.get('code') && !search.get('user_id') && !hasAccess(sessionUser)) {
+      return router.push('/')
+    }
 
     if (search.get('user_id') && !search.get('date_start')) {
       const init = {
@@ -280,13 +304,44 @@ export default function StatistikPage({ params }) {
 
   },[data])
 
+  // Update useEffect to properly set selectionRange when ranges change
+  useEffect(() => {
+    if (ranges) {
+      setSelectionRange([
+        {
+          startDate: new Date(ranges.from),
+          endDate: new Date(ranges.to),
+          key: 'selection'
+        }
+      ]);
+    }
+  }, [ranges]);
+
+  // Update onChangeDate function
   function onChangeDate(e) {
     setPicker(false)
-
+    
+    const startDate = format(selectionRange[0].startDate, 'yyyy-MM-dd')
+    const endDate = format(selectionRange[0].endDate, 'yyyy-MM-dd')
+    
     setFilterDate({
-      from: date.from,
-      to: date?.to ?? date.from
-    })
+      from: selectionRange[0].startDate,
+      to: selectionRange[0].endDate
+    });
+    
+    const searchParams = new URLSearchParams(window.location.search)
+    searchParams.set('date_start', startDate)
+    searchParams.set('date_end', endDate)
+    
+    // Preserve existing query parameters
+    if (search.get('code')) {
+      searchParams.set('code', search.get('code'))
+    }
+    if (search.get('user_id')) {
+      searchParams.set('user_id', search.get('user_id'))
+    }
+    
+    router.replace(`/${params.slug}/statistik?${searchParams.toString()}`)
   }
 
   const Loader = () => <div className="flex-1 flex items-center justify-center">
@@ -297,6 +352,9 @@ export default function StatistikPage({ params }) {
   </div>
 
   if (!ranges) return <Loader/>
+
+  // Add access check if needed for specific parts of the UI
+  const showAdminFeatures = hasAccess(sessionUser);
 
   return <>
    <div className="bg-white py-4 px-4 lg:sticky top-0 border-b z-10">
@@ -421,26 +479,25 @@ export default function StatistikPage({ params }) {
               <div className="text-lg font-bold mb-2">Filter Tanggal</div>
             </div>
           </DrawerTitle>
-          {/* <DrawerDescription className="mb-8">
-            {task.info}
-          </DrawerDescription> */}
         </DrawerHeader>
-        <Calendar
-          selected={date}
-          onSelect={setDate}
-          mode="range"
-          defaultMonth={ranges.from}
-          disabled={(date) => {
-            if (!ranges) return false
-            const newranges = {
-              start: ranges.from,
-              end: ranges.to
-            }
-            return !isWithinInterval(date, newranges) || date > today
+        
+        <DateRange
+          editableDateInputs={false}
+          moveRangeOnFirstSelection={false}
+          ranges={selectionRange}
+          onChange={item => {
+            setSelectionRange([item.selection]);
+            setDate({
+              from: item.selection.startDate,
+              to: item.selection.endDate
+            });
           }}
-          initialFocus
-          className="w-full"
+          onRangeFocusChange={setFocusChanged}
+          months={2}
+          direction="horizontal"
+          className="w-full p-4"
         />
+        
         <DrawerFooter className="pt-2 flex flex-col gap-2">
           <DrawerClose asChild>
             <Button onClick={onChangeDate} className="w-full">Filter Tanggal</Button>

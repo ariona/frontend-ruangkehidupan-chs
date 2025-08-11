@@ -2,7 +2,7 @@
 import {Suspense, useEffect, useState} from 'react'
 import { Input } from "@/components/ui/input"
 import { useSession, user } from "@/context/session-context"
-import { ArrowLeft, ChevronRight, RefreshCw } from "lucide-react"
+import { ArrowLeft, ChevronRight, RefreshCw, Download } from "lucide-react"
 import Link from "next/link"
 import useSWRInfinite from 'swr/infinite'
 import sha256 from 'crypto-js/sha256'
@@ -13,7 +13,7 @@ import { Phone } from 'lucide-react'
 import { Ban } from 'lucide-react'
 import { SearchX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useSearchParams } from 'next/navigation'
+import { useSearchParams, useRouter } from 'next/navigation'
 import { format, lastDayOfMonth } from 'date-fns'
 import { CalendarIcon } from 'lucide-react'
 import {
@@ -28,21 +28,37 @@ import {
 } from "@/components/ui/drawer"
 import { Calendar } from '@/components/ui/calendar-full'
 import { Lock } from 'lucide-react'
+import { DateRange } from 'react-date-range'
+import 'react-date-range/dist/styles.css'
+import 'react-date-range/dist/theme/default.css'
+import * as XLSX from 'xlsx'
 
 function Leaderboard ({ params }) {
   const {token, user} = useSession()
   const [query, setQuery] = useState('')
   const search = useSearchParams()
+  const router = useRouter()
   const initialRange= {
     from: search.get('date_start') ?? '2022-01-01',
     to: search.get('date_end') ?? format(new Date(),'yyyy-MM-dd')
   };
 
-  const [picker, setPicker]  = useState(false)
+  const [picker, setPicker] = useState(false)
 
   const [date, setDate] = useState(initialRange)
   const [filterDate, setFilterDate] = useState(initialRange)
 
+  const [selectionRange, setSelectionRange] = useState([
+    {
+      startDate: new Date(initialRange.from),
+      endDate: new Date(initialRange.to),
+      key: 'selection'
+    }
+  ]);
+  
+  const [focusChanged, setFocusChanged] = useState([false, false]);
+
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const fetcher = (url) => fetch(url,{headers:{Authorization: token}}).then(data=>data.json()).then(r=>r.data)
 
@@ -65,21 +81,31 @@ function Leaderboard ({ params }) {
     if (pageIndex === 0) return `${url}?${query ? `&s=${query}` : ''}&${new URLSearchParams(sparams)}`
     return `${previousPageData.pagination.links.next}${query ? `&s=${query}` : ''}&${new URLSearchParams(sparams)}`
   }
-  const { data, size, setSize, isLoading } = useSWRInfinite(token && (user && user.role == 'admin') ? getKey : null, fetcher)
+  // const { data, size, setSize, isLoading } = useSWRInfinite(token && (user && user.role == 'admin') ? getKey : null, fetcher)
+  const { data, size, setSize, isLoading } = useSWRInfinite(token && (user && (user.role === 'admin' || user.role === 'eo')) ? getKey : null, fetcher)
   const isEmpty = data && data[0].data.length == 0
   const isReachingEnd = isEmpty || (data && data[data.length - 1].pagination.links.next === null)
 
   function onChangeDate(e) {
     setPicker(false)
-
+    
+    const startDate = format(selectionRange[0].startDate, 'yyyy-MM-dd')
+    const endDate = format(selectionRange[0].endDate, 'yyyy-MM-dd')
+    
     setFilterDate({
-      from: date.from,
-      to: date?.to ?? date.from
-    })
+      from: selectionRange[0].startDate,
+      to: selectionRange[0].endDate
+    });
+    
+    const searchParams = new URLSearchParams(window.location.search)
+    searchParams.set('date_start', startDate)
+    searchParams.set('date_end', endDate)
+    
+    router.replace(`/${params.slug}/leaderboard?${searchParams.toString()}`)
   }
 
   useEffect(()=>{
-    if (user && user.role != 'admin') {
+    if (user && user.role != 'admin' && user.role != 'eo') {
     }
 
   }, [user])
@@ -93,7 +119,7 @@ function Leaderboard ({ params }) {
 
   if (!token) return <Loader/>
 
-  if (user && user.role != 'admin') return <div className="flex-1 bg-white p-8 flex flex-col items-center justify-center text-center z-10">
+  if (user && user.role != 'admin' && user.role != 'eo') return <div className="flex-1 bg-white p-8 flex flex-col items-center justify-center text-center z-10">
     <Lock size={48} strokeWidth={1} className='mb-4 text-red-500' />
     <h2 className="font-bold text-xl">Anda tidak memiliki akses</h2>
     <p className='text-slate-600'>Anda tidak memiliki akses pada halaman ini. Silahkan Login ulang sebagai Administrator</p>
@@ -104,6 +130,113 @@ function Leaderboard ({ params }) {
       </Button>
     </div>
   </div>
+
+  // Fungsi untuk mengunduh data sebagai Excel (modifikasi)
+  const downloadExcel = async () => {
+    try {
+      setIsDownloading(true);
+      
+      // Siapkan parameter yang sama dengan yang digunakan untuk tampilan
+      const sparams = {};
+      if (filterDate) {
+        sparams.date_start = format(filterDate.from, 'yyyy-MM-dd');
+        sparams.date_end = format(filterDate.to, 'yyyy-MM-dd');
+      } else {
+        sparams.date_start = format(initialRange.from, 'yyyy-MM-dd');
+        sparams.date_end = format(initialRange.to, 'yyyy-MM-dd');
+      }
+      
+      // Tambahkan parameter pencarian jika ada
+      if (query) {
+        sparams.s = query;
+      }
+      
+      // Tambahkan parameter untuk mendapatkan semua data sekaligus
+      sparams.per_page = 1000; // Minta data dalam jumlah besar per halaman
+      
+      // URL untuk mengambil semua data
+      const url = `${process.env.NEXT_PUBLIC_ENDPOINT}/chs/leaderboard/${params.slug}?${new URLSearchParams(sparams)}`;
+      
+      // Fetch data dari API
+      const response = await fetch(url, {
+        headers: {
+          Authorization: token
+        }
+      });
+      
+      // Periksa status response
+      if (!response.ok) {
+        throw new Error('Failed to fetch data for download');
+      }
+      
+      // Parse response JSON
+      const result = await response.json();
+      
+      // Ekstrak data dari response
+      const allData = result.data.data || [];
+      
+      // Jika ada pagination dan halaman selanjutnya
+      let nextPage = result.data.pagination?.links?.next;
+      while (nextPage) {
+        // Ambil data dari halaman berikutnya
+        const nextResponse = await fetch(nextPage, {
+          headers: {
+            Authorization: token
+          }
+        });
+        
+        if (!nextResponse.ok) {
+          break;
+        }
+        
+        const nextResult = await nextResponse.json();
+        const nextData = nextResult.data.data || [];
+        
+        // Gabungkan dengan data yang sudah ada
+        allData.push(...nextData);
+        
+        // Update nextPage untuk halaman berikutnya
+        nextPage = nextResult.data.pagination?.links?.next;
+      }
+      
+      // Pastikan ada data untuk diunduh
+      if (allData.length === 0) {
+        alert('Tidak ada data untuk diunduh');
+        setIsDownloading(false);
+        return;
+      }
+      
+      // Menyiapkan data untuk Excel
+      const excelData = allData.map((item, index) => ({
+        'Ranking': index + 1,
+        'Nama': item.user.name || '',
+        'Email': item.user.email || '',
+        'Nomor HP': item.user.phone || '',
+        'Nilai': item.score || 0
+      }));
+      
+      // Membuat workbook baru
+      const wb = XLSX.utils.book_new();
+      
+      // Membuat worksheet
+      const ws = XLSX.utils.json_to_sheet(excelData);
+      
+      // Menambahkan worksheet ke workbook
+      XLSX.utils.book_append_sheet(wb, ws, 'Leaderboard');
+      
+      // Mendapatkan tanggal saat ini untuk nama file
+      const dateNow = format(new Date(), 'yyyy-MM-dd');
+      const fileName = `leaderboard-${params.slug}-${dateNow}.xlsx`;
+      
+      // Mengunduh file Excel
+      XLSX.writeFile(wb, fileName);
+    } catch (error) {
+      console.error('Error downloading Excel:', error);
+      alert('Gagal mengunduh data. Silakan coba lagi.');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   return <>
     <div className="bg-white p-4 flex flex-col items-start sticky top-0 border-b z-10">
@@ -135,6 +268,26 @@ function Leaderboard ({ params }) {
               <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
 
             </Button>
+        </div>
+        <div className="relative">
+          <Button 
+            variant={"outline"} 
+            className="flex items-center gap-2"
+            onClick={downloadExcel}
+            disabled={isDownloading || !token}
+          >
+            {isDownloading ? (
+              <>
+                <RefreshCw className="h-4 w-4 animate-spin" />
+                <span>Mengunduh...</span>
+              </>
+            ) : (
+              <>
+                <Download className="h-4 w-4" />
+                <span>Excel</span>
+              </>
+            )}
+          </Button>
         </div>
       </div>
     </div>
@@ -209,25 +362,32 @@ function Leaderboard ({ params }) {
               <div className="text-lg font-bold mb-2">Filter Tanggal</div>
             </div>
           </DrawerTitle>
-          {/* <DrawerDescription className="mb-8">
-            {task.info}
-          </DrawerDescription> */}
         </DrawerHeader>
-        <Calendar
-          selected={date}
-          onSelect={setDate}
-          mode="range"
-          defaultMonth={initialRange.from}
-          initialFocus
-          className="w-full"
+        
+        <DateRange
+          editableDateInputs={false}
+          moveRangeOnFirstSelection={false}
+          ranges={selectionRange}
+          onChange={item => {
+            setSelectionRange([item.selection]);
+            setDate({
+              from: item.selection.startDate,
+              to: item.selection.endDate
+            });
+          }}
+          onRangeFocusChange={setFocusChanged}
+          months={2}
+          direction="horizontal"
+          className="w-full p-4"
         />
+        
         <DrawerFooter className="pt-2 flex flex-col gap-2">
           <DrawerClose asChild>
             <Button onClick={onChangeDate} className="w-full">Filter Tanggal</Button>
           </DrawerClose>
         </DrawerFooter>
       </DrawerContent>
-  </Drawer>
+    </Drawer>
   </>
 }
 

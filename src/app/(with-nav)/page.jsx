@@ -35,7 +35,7 @@ export default function HomePage () {
     </div>
     <div className="p-4">
       {
-        user.role === 'admin'
+        user.role === 'admin' || user.role === 'eo'
         ? <HomeAdmin />
         : <HomeMember />
       }
