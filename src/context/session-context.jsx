@@ -55,6 +55,7 @@ export function SessionProvider({ children }) {
     setToken(0)
     setUser(0)
     localStorage.removeItem('user')
+    Cookies.remove('token')
     Cookies.remove('token',{domain: process.env.NEXT_PUBLIC_COOKIES_DOMAIN})
 
     router.replace('/login')
