@@ -19,7 +19,7 @@ export function SessionProvider({ children }) {
   useEffect(()=>{
     const tk = Cookies.get('token')
     // Session not logged in
-    if (!tk) router.replace(`https://ruangkehidupan.id/login?r=${encodeURIComponent('https://chs.ruangkehidupan.id')}`)
+    if (!tk) router.replace(`https://ruank.id/login?r=${encodeURIComponent('https://chs.ruank.id')}`)
 
     getSessionProfile(tk).then((user)=>{
 
