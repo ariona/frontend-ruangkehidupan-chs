@@ -58,12 +58,14 @@ export default function DetailEvent ({ params }) {
       setInvoice(response.data)
 
       // get date start & date end
-      let pricing = response?.data?.event?.pricing?.variants?.find(variant => variant?.value === response?.data?.amount);
+      let pricing = response?.data?.event?.pricing?.variants?.find(variant => variant?.value == response?.data?.amount);
 
       // TODO: Case transaction amount not included in pricing variants
       if (response.data.event.id == 137) {
         pricing = response.data.event.pricing.variants[0]
       }
+
+      // console.log(pricing)
 
 
       if (pricing && pricing.date_start) {
@@ -218,6 +220,10 @@ export default function DetailEvent ({ params }) {
       }
     </div>
 
+    {/* <pre dangerouslySetInnerHTML={{__html: expired}} /> */}
+{/*  */}
+    {/* <pre dangerouslySetInnerHTML={{__html: JSON.stringify(invoice, null, 2)}} /> */}
+
     {
       (expired) && <div className='fixed inset-0 z-[200] bg-white bg-opacity-75 grid place-items-center backdrop-blur-lg'>
         <div className="bg-white w-[360px] shadow-lg rounded-xl p-8 text-center">
@@ -244,6 +250,8 @@ export default function DetailEvent ({ params }) {
                   </div>
                 </>
           }
+
+          
         </div>
       </div>
     }
