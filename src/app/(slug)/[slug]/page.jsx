@@ -60,12 +60,18 @@ export default function DetailEvent ({ params }) {
       // get date start & date end
       let pricing = response?.data?.event?.pricing?.variants?.find(variant => variant?.value == response?.data?.amount);
 
+
+      // Temporary fix for event id 323 with changed pricing
+      if (response.data.event.id == 323 && response?.data?.amount == 349000) {
+        pricing = response?.data?.event?.pricing?.variants?.find(variant => variant?.value == 339000);
+      }
+
       // TODO: Case transaction amount not included in pricing variants
       if (response.data.event.id == 137) {
         pricing = response.data.event.pricing.variants[0]
       }
 
-      // console.log(pricing)
+      console.log(response.data)
 
 
       if (pricing && pricing.date_start) {
@@ -220,7 +226,7 @@ export default function DetailEvent ({ params }) {
       }
     </div>
 
-    {/* <pre dangerouslySetInnerHTML={{__html: expired}} /> */}
+    {/* <pre dangerouslySetInnerHTML={{__html: JSON.stringify(isWithinActivePackage, null, 2)}} /> */}
 {/*  */}
     {/* <pre dangerouslySetInnerHTML={{__html: JSON.stringify(invoice, null, 2)}} /> */}
 
