@@ -65,11 +65,11 @@ export default function HomeMember () {
             </div>)))
           }
           {
-            !isReachingEnd && <div className="px-4 py-2 justify-center items-center flex">
-            <Button asChild>
-              <button onClick={() => setSize(size + 1)}>Muat Lebih Banyak</button>
-            </Button>
-          </div>
+          //   !isReachingEnd && <div className="px-4 py-2 justify-center items-center flex">
+          //   <Button asChild>
+          //     <button onClick={() => setSize(size + 1)}>Muat Lebih Banyak</button>
+          //   </Button>
+          // </div>
           }
           
         </>

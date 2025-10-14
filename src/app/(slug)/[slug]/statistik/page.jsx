@@ -47,9 +47,18 @@ export default function StatistikPage({ params }) {
   const today = new Date()
   const [picker, setPicker]  = useState(false)
 
-  const [ranges, setRanges] = useState(null)
-  const [date, setDate] = useState(null)
-  const [filterDate, setFilterDate] = useState(null)
+  const [ranges, setRanges] = useState({
+        from: '2022-01-01',
+        to: format(new Date(),'yyyy-MM-dd')
+      })
+  const [date, setDate] = useState({
+        from: '2022-01-01',
+        to: format(new Date(),'yyyy-MM-dd')
+      })
+  const [filterDate, setFilterDate] = useState({
+        from: '2022-01-01',
+        to: format(new Date(),'yyyy-MM-dd')
+      })
 
   //event
   const [invoice, setInvoice] = useState(null)
@@ -124,9 +133,9 @@ export default function StatistikPage({ params }) {
         }
       }
 
-      setRanges(init)
-      setDate(init)
-      setFilterDate(init)
+      // setRanges(init)
+      // setDate(init)
+      // setFilterDate(init)
 
 
     } catch (err) {
@@ -194,6 +203,8 @@ export default function StatistikPage({ params }) {
     router.push(`/${params.slug}/statistik?${new URLSearchParams(query)}`)
 
   }, [filterDate, ranges])
+
+  console.log(filterDate)
 
   const Report = () => (
     <Document>

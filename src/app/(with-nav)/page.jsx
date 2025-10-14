@@ -5,7 +5,8 @@ import HomeAdmin from "@/components/home-admin"
 import HomeMember from "@/components/home-member"
 import { useSession } from "@/context/session-context"
 import { RefreshCw } from "lucide-react"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 export default function HomePage () {
   const {user, token } = useSession()
@@ -34,11 +35,22 @@ export default function HomePage () {
 
     </div>
     <div className="p-4">
-      {
-        user.role === 'admin' || user.role === 'eo'
-        ? <HomeAdmin />
-        : <HomeMember />
-      }
+      {user.role === 'eo' ? (
+        <Tabs defaultValue="admin" className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="admin">Produk CHS Saya</TabsTrigger>
+            <TabsTrigger value="member">CHS Saya</TabsTrigger>
+          </TabsList>
+          <TabsContent value="admin">
+            <HomeAdmin />
+          </TabsContent>
+          <TabsContent value="member">
+            <HomeMember />
+          </TabsContent>
+        </Tabs>
+      ) : (
+        user.role === 'admin' ? <HomeAdmin /> : <HomeMember />
+      )}
     </div>
 
 
